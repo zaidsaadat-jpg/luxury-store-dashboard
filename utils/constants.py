@@ -28,9 +28,6 @@ BASELINE_YEAR = 2021
 TARGET_YEAR = 2035
 LONG_TERM_YEAR = 2040
 
-# ============================================================
-# LCA stages — baseline footprint
-# ============================================================
 LCA_STAGES = {
     "Raw material extraction": 1200.0,
     "Manufacturing / production": 2500.0,
@@ -42,16 +39,10 @@ LCA_STAGES = {
     "End of life (waste, take-back)": 300.0,
 }
 
-BASELINE_TOTAL_TCO2E = sum(LCA_STAGES.values())  # 10,000
+BASELINE_TOTAL_TCO2E = sum(LCA_STAGES.values())
 
 # ============================================================
-# Stage-level reduction profile — share of each stage's baseline
-# that is abated by each year. Curves differ per stage so that
-# total reduction is NOT flat across stages.
-#
-# Example reading: "Operations (energy & refrigerants)" is
-# 35% abated by 2030 and 65% by 2035; "Raw material extraction"
-# is 20% abated by 2030 and 45% by 2035.
+# Stage reduction profile — share of stage baseline abated by year
 # ============================================================
 STAGE_REDUCTION_PROFILE = {
     "Raw material extraction": {
@@ -96,22 +87,19 @@ STAGE_REDUCTION_PROFILE = {
     },
 }
 
-# Plan trajectory derived from the stage-level reductions above
-def _plan_from_stages():
-    plan = {}
-    for y in range(BASELINE_YEAR, TARGET_YEAR + 1):
-        remaining = 0.0
-        for stage, baseline in LCA_STAGES.items():
-            reduction = STAGE_REDUCTION_PROFILE[stage].get(y, 0.0)
-            remaining += baseline * (1 - reduction)
-        plan[y] = remaining
-    return plan
+# ============================================================
+# Scenarios — multipliers on each stage's reduction.
+# ============================================================
+SCENARIOS = {
+    "Low":      0.75,
+    "Baseline": 1.00,
+    "High":     1.20,
+}
 
-PLAN_TRAJECTORY = _plan_from_stages()
+DEFAULT_SCENARIO = "Baseline"
 
 # ============================================================
-# Initiatives — each driver now maps to one LCA stage so the
-# driver's annual reductions reconcile with the stage curve.
+# Driver map — single source of truth for stage → driver shares
 # ============================================================
 DRIVER_TO_STAGE = {
     "Renewable electricity transition": "Operations (energy & refrigerants)",
@@ -126,43 +114,65 @@ DRIVER_TO_STAGE = {
     "Asset longevity & retention": "Maintenance & repair",
 }
 
-# Driver share within stage — used to split each stage's annual
-# reduction into drivers.
-DRIVER_SHARE_WITHIN_STAGE = {
-    "Operations (energy & refrigerants)": {
-        "Renewable electricity transition": 0.40,
-        "Energy efficiency (LED/HVAC)": 0.40,
-        "Refrigerant management": 0.20,
+STAGE_DRIVER_MAP = {
+    "Raw material extraction": {
+        "Circular fit-out redesign": 0.60,
+        "Modular & adaptable design": 0.20,
+        "Asset longevity & retention": 0.20,
+    },
+    "Manufacturing / production": {
+        "Circular fit-out redesign": 0.35,
+        "Modular & adaptable design": 0.20,
+        "Asset longevity & retention": 0.15,
+        "Packaging circularity": 0.20,
+        "VM & seasonal reuse": 0.10,
+    },
+    "Transport & distribution": {
+        "Logistics optimization": 0.80,
+        "Packaging circularity": 0.20,
     },
     "Store fit-out & construction": {
         "Circular fit-out redesign": 0.70,
         "Modular & adaptable design": 0.30,
     },
+    "Operations (energy & refrigerants)": {
+        "Renewable electricity transition": 0.40,
+        "Energy efficiency (LED/HVAC)": 0.40,
+        "Refrigerant management": 0.20,
+    },
     "Seasonal / VM refresh": {
         "VM & seasonal reuse": 1.00,
-    },
-    "End of life (waste, take-back)": {
-        "Waste diversion": 1.00,
-    },
-    "Transport & distribution": {
-        "Logistics optimization": 1.00,
-    },
-    "Manufacturing / production": {
-        "Packaging circularity": 1.00,
     },
     "Maintenance & repair": {
         "Asset longevity & retention": 1.00,
     },
-    "Raw material extraction": {},
+    "End of life (waste, take-back)": {
+        "Waste diversion": 0.70,
+        "Packaging circularity": 0.30,
+    },
 }
 
-def _compute_initiatives():
-    """Derive each driver's annual reductions from stage curves and shares."""
+# Derived — guarantees reconciliation between pie and exec summary
+DRIVER_SHARE_WITHIN_STAGE = STAGE_DRIVER_MAP
+
+def _plan_from_stages(scenario_multiplier=1.0):
+    plan = {}
+    for y in range(BASELINE_YEAR, TARGET_YEAR + 1):
+        remaining = 0.0
+        for stage, baseline in LCA_STAGES.items():
+            r = min(1.0, STAGE_REDUCTION_PROFILE[stage].get(y, 0.0) * scenario_multiplier)
+            remaining += baseline * (1 - r)
+        plan[y] = remaining
+    return plan
+
+PLAN_TRAJECTORY = _plan_from_stages(1.0)
+
+def _compute_initiatives(scenario_multiplier=1.0):
     out = {d: {} for d in DRIVER_TO_STAGE}
     for y in range(BASELINE_YEAR + 1, TARGET_YEAR + 1):
         for stage, baseline in LCA_STAGES.items():
-            r_y = STAGE_REDUCTION_PROFILE[stage].get(y, 0.0)
-            r_prev = STAGE_REDUCTION_PROFILE[stage].get(y - 1, 0.0)
+            r_y = min(1.0, STAGE_REDUCTION_PROFILE[stage].get(y, 0.0) * scenario_multiplier)
+            r_prev = min(1.0, STAGE_REDUCTION_PROFILE[stage].get(y - 1, 0.0) * scenario_multiplier)
             incremental = baseline * (r_y - r_prev)
             if incremental <= 0:
                 continue
@@ -170,7 +180,7 @@ def _compute_initiatives():
                 out[drv][y] = out[drv].get(y, 0.0) + incremental * share
     return out
 
-INITIATIVES = _compute_initiatives()
+INITIATIVES = _compute_initiatives(1.0)
 
 # ============================================================
 # Scopes, colors, glossaries
@@ -390,8 +400,7 @@ DRIVER_STRUCTURE = {
     },
 }
 
-# Opportunity matrices — realistic durations and statuses
-# Format: (name, cumulative_impact_to_2035, effort_1to5, status, start_year, end_year)
+# Opportunities — (name, cumulative impact to 2035, effort, status, start year, end year)
 FITOUT_OPPORTUNITIES = [
     ("Design for disassembly (screws, not glue)", 600.0, 4, "Opportunity", 2026, 2035),
     ("Modular millwork design", 450.0, 3, "In progress", 2024, 2032),
@@ -404,7 +413,6 @@ FITOUT_OPPORTUNITIES = [
     ("Recyclable mannequins (recycled polystyrene)", 80.0, 1, "Acted", 2023, 2027),
     ("Material passport for top 20 SKUs", 50.0, 2, "Opportunity", 2026, 2029),
 ]
-
 SEASONAL_OPPORTUNITIES = [
     ("Standardized reusable VM kits", 120.0, 2, "In progress", 2024, 2030),
     ("Multi-city event set reuse", 100.0, 2, "Acted", 2022, 2028),
@@ -414,14 +422,12 @@ SEASONAL_OPPORTUNITIES = [
     ("Return-and-refurbish scheme for props", 50.0, 3, "Opportunity", 2027, 2034),
     ("Fabric banner reuse program", 30.0, 1, "In progress", 2024, 2030),
 ]
-
 RENEWABLE_OPPORTUNITIES = [
     ("Corporate power purchase agreements", 200.0, 3, "In progress", 2024, 2035),
     ("Unbundled RECs / green tariffs", 180.0, 2, "Acted", 2022, 2030),
     ("On-site solar (where viable)", 80.0, 4, "Opportunity", 2027, 2035),
     ("Landlord renewable provision (green lease)", 40.0, 3, "Opportunity", 2026, 2035),
 ]
-
 ENERGY_EFFICIENCY_OPPORTUNITIES = [
     ("LED base lighting retrofit", 60.0, 1, "Acted", 2022, 2024),
     ("LED display & track lighting", 50.0, 1, "Acted", 2023, 2025),
@@ -429,20 +435,17 @@ ENERGY_EFFICIENCY_OPPORTUNITIES = [
     ("Chiller / AHU equipment upgrades", 30.0, 3, "Opportunity", 2026, 2032),
     ("Sub-metering & monitoring", 20.0, 2, "In progress", 2024, 2027),
 ]
-
 REFRIGERANT_OPPORTUNITIES = [
     ("Leak detection & preventive maintenance", 70.0, 2, "In progress", 2024, 2032),
     ("Low-GWP refrigerant transition (R-32, R-290)", 70.0, 3, "Opportunity", 2026, 2035),
     ("Equipment replacement cycle", 40.0, 3, "Opportunity", 2028, 2035),
 ]
-
 WASTE_OPPORTUNITIES = [
     ("Fixture take-back & reuse programme", 100.0, 3, "Opportunity", 2026, 2035),
     ("Segregated waste streams at store level", 60.0, 2, "In progress", 2024, 2030),
     ("Mannequin refurbishment scheme", 40.0, 2, "Opportunity", 2027, 2033),
     ("Local recycling partner network", 30.0, 2, "In progress", 2024, 2032),
 ]
-
 PACKAGING_OPPORTUNITIES = [
     ("Reduce packaging mass (thinner bags, boxes)", 60.0, 1, "In progress", 2024, 2028),
     ("Recycled / FSC-certified content", 50.0, 2, "Acted", 2023, 2027),
@@ -450,7 +453,6 @@ PACKAGING_OPPORTUNITIES = [
     ("Packaging take-back at point of sale", 30.0, 3, "Opportunity", 2026, 2033),
     ("Digital receipts & documentation", 10.0, 1, "Acted", 2022, 2024),
 ]
-
 MODULAR_OPPORTUNITIES = [
     ("Interchangeable wall / display panels", 180.0, 3, "In progress", 2024, 2032),
     ("Standard shelving modules (cross-store)", 150.0, 2, "Acted", 2023, 2030),
@@ -458,7 +460,6 @@ MODULAR_OPPORTUNITIES = [
     ("Flexible display tables (configurable)", 60.0, 2, "In progress", 2024, 2030),
     ("Tool-free assembly fixtures", 40.0, 3, "Opportunity", 2027, 2034),
 ]
-
 LONGEVITY_OPPORTUNITIES = [
     ("Fixture refurbishment programme", 90.0, 2, "In progress", 2024, 2032),
     ("Reupholstery & repair (vs replacement)", 60.0, 2, "Acted", 2022, 2030),
@@ -466,7 +467,6 @@ LONGEVITY_OPPORTUNITIES = [
     ("Long-term maintenance contracts", 40.0, 1, "Acted", 2022, 2028),
     ("Take-back at end of first life", 30.0, 3, "Opportunity", 2027, 2034),
 ]
-
 LOGISTICS_OPPORTUNITIES = [
     ("Modal shift air → sea freight", 120.0, 4, "Opportunity", 2027, 2035),
     ("Shipment consolidation & load optimization", 80.0, 2, "In progress", 2024, 2030),
@@ -476,14 +476,7 @@ LOGISTICS_OPPORTUNITIES = [
     ("Low-carbon last-mile (electric vehicles)", 30.0, 4, "Opportunity", 2028, 2035),
 ]
 
-# Country rollout lag (years) — positive means later than plan anchor,
-# negative means earlier. Applied to initiative start/end.
-COUNTRY_ROLLOUT_LAG = {
-    "China": -1,
-    "Korea": 0,
-    "Hong Kong": 1,
-    "Singapore": 1,
-}
+COUNTRY_ROLLOUT_LAG = {"China": -1, "Korea": 0, "Hong Kong": 1, "Singapore": 1}
 
 MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
@@ -498,4 +491,84 @@ MONTHLY_PATTERNS = {
     "Packaging circularity": [1.0, 0.9, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.1, 1.2],
     "Modular & adaptable design": [1.0] * 12,
     "Asset longevity & retention": [1.0] * 12,
+}
+
+# ============================================================
+# Regulations — countries in scope + EU
+# ============================================================
+REGULATIONS = [
+    {"jurisdiction": "EU", "regulation": "Corporate Sustainability Reporting Directive (CSRD)",
+     "requirement": "Mandatory sustainability reporting (ESRS E1 climate change) for large EU-operating companies, including value-chain emissions.",
+     "applies_to_dashboard": "Sets the disclosure standard for Scope 1/2/3, including capital goods and downstream leased assets."},
+    {"jurisdiction": "EU", "regulation": "EU Ecodesign for Sustainable Products Regulation (ESPR)",
+     "requirement": "Digital Product Passport (DPP) required from 2027 for priority product groups; durability, repairability, recycled content disclosures.",
+     "applies_to_dashboard": "Data requirements for material passports on fixtures and packaging; feeds LCA stage calculation basis."},
+    {"jurisdiction": "EU", "regulation": "EU Corporate Sustainability Due Diligence Directive (CSDDD)",
+     "requirement": "Mandatory human-rights and environmental due diligence across the value chain.",
+     "applies_to_dashboard": "Supplier data on environmental performance, including emissions, embedded in Category 2 and Category 4/9."},
+    {"jurisdiction": "EU", "regulation": "EU Taxonomy for Sustainable Activities",
+     "requirement": "Classification of economic activities as environmentally sustainable; disclosure of alignment for capital expenditure.",
+     "applies_to_dashboard": "Capex classification for fit-out and renewable electricity investments; supports avoided-emissions claims."},
+    {"jurisdiction": "Hong Kong", "regulation": "Building Energy Efficiency Ordinance (Cap. 610)",
+     "requirement": "Prescribed buildings must undergo energy audits every 10 years; BEAM Plus certification for new buildings.",
+     "applies_to_dashboard": "Energy performance data for landlord-controlled stores; relevant to Scope 2 (operational control)."},
+    {"jurisdiction": "Hong Kong", "regulation": "HKEX ESG Reporting Code (Appendix C2)",
+     "requirement": "Mandatory ESG disclosure for listed issuers, including Scope 1 and 2 emissions and intensity.",
+     "applies_to_dashboard": "Disclosure format for store-level emissions if the parent is HKEX-listed."},
+    {"jurisdiction": "Singapore", "regulation": "Energy Conservation Act — MEI regime",
+     "requirement": "Large energy users must implement energy management systems; MEI audits require 10% energy reduction within 3 years.",
+     "applies_to_dashboard": "Energy efficiency KPIs and audit-trail for Scope 2 reduction claims."},
+    {"jurisdiction": "Singapore", "regulation": "Carbon Pricing Act",
+     "requirement": "Carbon tax on covered facilities above 25 ktCO₂e/yr; currently S$25/tCO₂e rising to S$50–80 by 2030.",
+     "applies_to_dashboard": "Scope 1 emissions above threshold; internal carbon price baseline."},
+    {"jurisdiction": "Korea", "regulation": "Korea Emissions Trading Scheme (K-ETS)",
+     "requirement": "Mandatory cap-and-trade for entities above 125 ktCO₂e/yr; allowances free-allocation plus auction.",
+     "applies_to_dashboard": "Absolute Scope 1+2 reductions translate to carbon cost exposure for Korean operations."},
+    {"jurisdiction": "Korea", "regulation": "Korea Sustainability Disclosure Standards (KSDS)",
+     "requirement": "Aligned with IFRS S1/S2 from 2026 for large listed companies.",
+     "applies_to_dashboard": "Value-chain emissions disclosure, including Category 2 and Category 4/9."},
+    {"jurisdiction": "China", "regulation": "National ETS (China Carbon Market)",
+     "requirement": "Mandatory ETS for covered sectors; expanding to include more industries, including some retail/finance exposure via electricity.",
+     "applies_to_dashboard": "Indirect exposure via grid emissions and purchased electricity; relevant to Scope 2 market-based reporting."},
+    {"jurisdiction": "China", "regulation": "China Sustainability Disclosure Standards",
+     "requirement": "Aligned with IFRS S1/S2 from 2026 for listed companies; Scope 1/2/3 disclosure.",
+     "applies_to_dashboard": "Category 2 and downstream leased asset reporting format."},
+    {"jurisdiction": "Global", "regulation": "IFRS S1 / S2 (ISSB)",
+     "requirement": "International baseline for sustainability and climate disclosure; adopted by reference in HK, SG, KR, CN over 2026–2027.",
+     "applies_to_dashboard": "Overarching framework for all reported metrics."},
+]
+
+# ============================================================
+# Data inputs — the fields the data-inputs page lets users edit
+# (defaults are the modeled values above)
+# ============================================================
+DATA_INPUT_FIELDS = {
+    "lca_stage_baselines": {
+        "label": "LCA stage baselines (tCO₂e/yr, baseline year)",
+        "fields": ["Raw material extraction", "Manufacturing / production",
+                   "Transport & distribution", "Store fit-out & construction",
+                   "Operations (energy & refrigerants)", "Seasonal / VM refresh",
+                   "Maintenance & repair", "End of life (waste, take-back)"],
+    },
+    "stage_reduction_anchors": {
+        "label": "Stage reduction profile — anchors (share abated by year)",
+        "years": [2025, 2030, 2035],
+        "fields": ["Raw material extraction", "Manufacturing / production",
+                   "Transport & distribution", "Store fit-out & construction",
+                   "Operations (energy & refrigerants)", "Seasonal / VM refresh",
+                   "Maintenance & repair", "End of life (waste, take-back)"],
+    },
+    "country_weights": {
+        "label": "Country weights per driver (share of driver footprint)",
+        "fields": list(DRIVER_SCOPES.keys()),
+        "columns": MARKETS,
+    },
+    "action_plan_weights": {
+        "label": "Action plan weights per driver (must sum to 100%)",
+        "fields": list(ACTION_PLANS.keys()),
+    },
+    "scenario_multipliers": {
+        "label": "Scenario multipliers (relative to baseline stage curve)",
+        "fields": ["Low", "Baseline", "High"],
+    },
 }
