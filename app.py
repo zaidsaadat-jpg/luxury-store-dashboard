@@ -128,36 +128,44 @@ def _plan_for(scenario_name):
 
 
 def _driver_annual_for_scenario(scenario_name, countries):
-    """{driver: {year: incremental avoided in that year}}"""
+    """Return {driver: {year: absolute avoided in that year}}.
+
+    Avoided in year y = Σ over stages of (stage_baseline × r_y × driver_share × country_factor).
+    This is the cumulative-relative-to-baseline view, NOT year-over-year increments.
+    """
     mult = _scenario_multiplier(scenario_name)
     profile = _scaled_stage_profile(mult)
     out = {d: {} for d in C.DRIVER_TO_STAGE}
     for y in range(C.BASELINE_YEAR + 1, C.TARGET_YEAR + 1):
         for stage, baseline in M["lca_stages"].items():
             r_y = profile.get(stage, {}).get(y, 0.0)
-            r_prev = profile.get(stage, {}).get(y - 1, 0.0)
-            inc = baseline * (r_y - r_prev)
-            if inc <= 0:
+            if r_y <= 0:
                 continue
             for drv, share in C.STAGE_DRIVER_MAP.get(stage, {}).items():
                 cf = calc.country_factor(drv, countries)
-                out[drv][y] = out[drv].get(y, 0.0) + inc * share * cf
+                out[drv][y] = out[drv].get(y, 0.0) + baseline * r_y * share * cf
     return out
 
 
+def _yearly_totals(scenario_name, countries):
+    """Return {year: total avoided that year} across all drivers."""
+    annual = _driver_annual_for_scenario(scenario_name, countries)
+    years = sorted({y for drv in annual for y in annual[drv]})
+    return {y: sum(annual[d].get(y, 0.0) for d in annual) for y in years}
+
+
 def _driver_cumulative_for_scenario(scenario_name, countries):
-    """TRUE cumulative avoided per driver — sum of yearly reductions, not terminal."""
+    """Cumulative avoided per driver — sum of yearly avoided amounts."""
     annual = _driver_annual_for_scenario(scenario_name, countries)
     return {d: sum(annual[d].values()) for d in annual}
 
 
 def _cumulative_avoided(scenario_name, countries):
-    """True cumulative avoided across all drivers and years."""
     return sum(_driver_cumulative_for_scenario(scenario_name, countries).values())
 
 
 def _terminal_avoided(scenario_name, countries):
-    """Snapshot avoided in the target year only."""
+    """Snapshot avoided in the target year only (baseline − 2035 emissions)."""
     plan = _plan_for(scenario_name)
     cov = calc.coverage_factor(countries)
     base = sum(M["lca_stages"].values()) * cov
@@ -284,9 +292,6 @@ VALUE_CHAIN = [
 ]
 
 
-# ============================================================
-# Category definitions — shared across tabs and exec summary
-# ============================================================
 CATEGORY_DRIVERS = {
     "Circular fit-out redesign": [
         "Circular fit-out redesign", "Modular & adaptable design", "Asset longevity & retention",
@@ -328,10 +333,9 @@ CATEGORY_COUNTRY_KEYS = {
 
 
 # ============================================================
-# Gantt + opportunity rendering — supports "All drivers" mode
+# Gantt + opportunity rendering
 # ============================================================
 def _initiative_gantt_combined(opp_map, drivers_here, country_filter, key_suffix, scenario_name):
-    """Gantt when multiple drivers are combined."""
     mult = _scenario_multiplier(scenario_name)
     offsets = [C.COUNTRY_ROLLOUT_LAG.get(c, 0) for c in country_filter]
     chosen_offset = min(offsets) if offsets else 0
@@ -400,7 +404,6 @@ def _initiative_gantt_combined(opp_map, drivers_here, country_filter, key_suffix
 
 
 def render_opportunity_tab(opp_map, drivers_here, title, intro, country_filter, key_suffix, scenario_name):
-    """Opp map: {driver: opp list}. drivers_here: list of drivers to include."""
     mult = _scenario_multiplier(scenario_name)
     is_all = len(drivers_here) > 1
 
@@ -470,7 +473,6 @@ def render_opportunity_tab(opp_map, drivers_here, title, intro, country_filter, 
             f"Scenario {scenario_name} (×{mult:.2f})"
         )
 
-        # Subtotals — by area, and (if is_all) by driver
         if is_all:
             sub_by_drv = scope_df.groupby("Driver", as_index=False)["tCO₂e"].sum()
             sub_by_drv["Share of category %"] = (
@@ -489,7 +491,7 @@ def render_opportunity_tab(opp_map, drivers_here, title, intro, country_filter, 
         st.dataframe(area_sub.round(1), use_container_width=True, hide_index=True)
         st.caption(f"Category total: {category_total:,.1f} tCO₂e")
 
-    # ---- Effort vs impact matrix ----
+    # ---- Effort vs impact ----
     st.markdown("#### Initiatives overview — effort vs impact")
     if is_all:
         rows = []
@@ -627,9 +629,8 @@ def render_exec_summary():
                 unsafe_allow_html=True,
             )
             st.caption(
-                "**Terminal** is the 2035 snapshot (baseline − 2035 emissions). "
-                "**Cumulative** is the sum of every year's avoided emissions 2021–2035 "
-                "— the correct meaning of 'cumulative'."
+                "**Terminal** = baseline − 2035 emissions (snapshot reduction in 2035). "
+                "**Cumulative** = sum of every year's avoided emissions 2021–2035."
             )
             drv_cum = _driver_cumulative_for_scenario(scenario, countries)
             top = sorted(drv_cum.items(), key=lambda x: -x[1])[:3]
@@ -661,7 +662,6 @@ def render_exec_summary():
             ck, dk = CATEGORY_COUNTRY_KEYS[active]
             countries = st.session_state.get(ck, C.MARKETS) or C.MARKETS
             drivers_here = CATEGORY_DRIVERS[active]
-            active_driver = st.session_state.get(dk, "All drivers") if dk else "All drivers"
             drv_cum = _driver_cumulative_for_scenario(scenario, countries)
             cat_total = sum(drv_cum.get(d, 0) for d in drivers_here)
             total_avoided = sum(drv_cum.values())
@@ -677,12 +677,10 @@ def render_exec_summary():
             st.markdown("---")
             st.markdown("**Driver contributions**")
             for d in sorted(drivers_here, key=lambda x: -drv_cum.get(x, 0)):
-                st.markdown(
-                    f"- **{d}**: {drv_cum.get(d, 0):,.1f} tCO₂e"
-                )
+                st.markdown(f"- **{d}**: {drv_cum.get(d, 0):,.1f} tCO₂e")
 
         elif active == "Regulations":
-            st.caption(f"{len(C.REGULATIONS)} regulatory items tracked across EU + 4 markets.")
+            st.caption(f"{len(C.REGULATIONS)} regulatory items tracked.")
             by_j = {}
             for r in C.REGULATIONS:
                 by_j[r["jurisdiction"]] = by_j.get(r["jurisdiction"], 0) + 1
@@ -690,7 +688,7 @@ def render_exec_summary():
                 st.markdown(f"- **{j}**: {n}")
 
         elif active == "Data Inputs":
-            st.caption("Edit any value and click 'Apply to model' — updates session model only.")
+            st.caption("Edit any value and click 'Apply to model'.")
             st.markdown(f"- **LCA stages**: {len(M['lca_stages'])}")
             st.markdown(f"- **Country weight rows**: {len(M['country_weights'])}")
 
@@ -757,6 +755,26 @@ if active == "Overview":
         "**Cumulative** = sum of every year's avoided emissions 2021–2035 (the integrated total). "
         "Cumulative is always larger than terminal because it accumulates every year's savings."
     )
+
+    with st.expander("Show calculation — year-by-year avoided emissions"):
+        yearly = _yearly_totals(scenario, country_filter)
+        rows = []
+        running = 0.0
+        for y in sorted(yearly.keys()):
+            running += yearly[y]
+            rows.append({
+                "Year": y,
+                "Baseline (tCO₂e)": round(base_v, 1),
+                "Avoided that year (tCO₂e)": round(yearly[y], 1),
+                "Running cumulative (tCO₂e)": round(running, 1),
+            })
+        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+        st.caption(
+            f"Sum of 'Avoided that year' across all years = **{running:,.1f} tCO₂e** "
+            f"— this is the KPI 'Cumulative avoided'. "
+            f"2035 avoided that year = **{yearly.get(C.TARGET_YEAR, 0):,.1f} tCO₂e** "
+            f"— this is the KPI 'Terminal avoided'."
+        )
 
     if "view_mode" not in st.session_state:
         st.session_state.view_mode = "trajectory"
@@ -1052,9 +1070,7 @@ if active == "Overview":
 # ============================================================
 elif active == "LCA Index":
     st.subheader("End-to-end lifecycle and value chain")
-    st.caption(
-        f"Scenario: **{scenario}** (×{sc_mult:.2f})."
-    )
+    st.caption(f"Scenario: **{scenario}** (×{sc_mult:.2f}).")
     lca_countries = st.multiselect(
         "Markets in scope (LCA view)", options=C.MARKETS, default=C.MARKETS,
         key="lca_countries",
@@ -1191,7 +1207,7 @@ elif active == "LCA Index":
 
 
 # ============================================================
-# PAGES — Multi-driver categories (with "All drivers" option)
+# PAGES — Multi-driver categories
 # ============================================================
 elif active in CATEGORY_DRIVERS:
     country_key, driver_key = CATEGORY_COUNTRY_KEYS[active]
@@ -1383,12 +1399,12 @@ elif active == "Method":
 
 **Scenarios:** Low ×0.75 · Baseline ×1.00 · High ×1.20 on each stage curve.
 
-**Terminal vs Cumulative avoided — key definitions:**
-- **Terminal avoided** = baseline − emissions in the target year (2035). It is the **snapshot reduction** in 2035.
-- **Cumulative avoided** = Σ (baseline − emissions[y]) across every year 2021–2035. It is the **integrated total** of avoided emissions over the whole trajectory.
-- Cumulative is always larger than terminal, because it accumulates savings across every year.
+**Terminal vs Cumulative avoided:**
+- **Terminal avoided** = baseline − emissions in 2035 (the snapshot reduction in 2035).
+- **Cumulative avoided** = Σ (baseline − emissions[y]) across every year 2021–2035 (the integrated total).
+- Cumulative is always larger than terminal because it accumulates every year's savings.
 
-**Reconciliation:** The pie chart and the KPI "Cumulative avoided" both read from the
+**Reconciliation:** the pie chart and the KPI "Cumulative avoided" both read from the
 same function (`_driver_cumulative_for_scenario`). They cannot diverge.
 
 **Charts (Overview):**
