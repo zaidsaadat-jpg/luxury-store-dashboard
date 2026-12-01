@@ -5,13 +5,44 @@ ALL VALUES ARE TIER 3 ESTIMATES FROM PUBLIC BENCHMARKS.
 
 MARKETS = ["Hong Kong", "Singapore", "Korea", "China"]
 
-STORE_COUNTS = {"Hong Kong": 8, "Singapore": 3, "Korea": 8, "China": 18}
-AVG_GIA_M2 = 600
+# ============================================================
+# Store archetypes — split by format rather than a flat average.
+# Anchors: Harbour City flagship ~2,320 m²; Lee Gardens ~1,350 m².
+# Energy intensity: HK EMSD retail C36 ~323 kWh/m²/yr; LVMH cap 300.
+# Fit-out: RESET ICICLE 371 kgCO2e/m² (best-in-class) vs 850 (mid-luxury).
+# ============================================================
+STORE_ARCHETYPES = {
+    "Flagship": {
+        "avg_gia": 1350,
+        "energy_intensity": 280,   # kWh/m²/yr — high display lighting, full HVAC
+        "fitout_intensity": 850,   # kgCO2e/m² A1–A5 — bespoke millwork baseline
+    },
+    "Mall boutique": {
+        "avg_gia": 450,
+        "energy_intensity": 260,
+        "fitout_intensity": 750,
+    },
+    "Travel retail": {
+        "avg_gia": 120,
+        "energy_intensity": 340,   # small footprint, high display density, 24/7 mall HVAC
+        "fitout_intensity": 550,   # standardized counter fit-out
+    },
+}
+
+# Store count matrix — modelled from Chanel 2024 tax filing store counts[citation:1]
+STORE_MIX = {
+    "Hong Kong": {"Flagship": 2, "Mall boutique": 4, "Travel retail": 2},
+    "Singapore": {"Flagship": 1, "Mall boutique": 2, "Travel retail": 0},
+    "Korea": {"Flagship": 1, "Mall boutique": 5, "Travel retail": 2},
+    "China": {"Flagship": 3, "Mall boutique": 12, "Travel retail": 3},
+}
+
+STORE_COUNTS = {m: sum(STORE_MIX[m].values()) for m in MARKETS}
+
 GRID_FACTORS = {"Hong Kong": 0.79, "Singapore": 0.50, "Korea": 0.52, "China": 0.53}
-ENERGY_INTENSITY = 250
+
 REFRIGERANT_KG_PER_STORE = 2.5
 REFRIGERANT_GWP = 1430
-FITOUT_INTENSITY = 850
 RENOVATION_CYCLE = 5
 SEASONAL_INTENSITY = 40
 SELLING_AREA_RATIO = 0.70
@@ -41,9 +72,6 @@ LCA_STAGES = {
 
 BASELINE_TOTAL_TCO2E = sum(LCA_STAGES.values())
 
-# ============================================================
-# Stage reduction profile — share of stage baseline abated by year
-# ============================================================
 STAGE_REDUCTION_PROFILE = {
     "Raw material extraction": {
         2022: 0.01, 2023: 0.02, 2024: 0.04, 2025: 0.06, 2026: 0.08,
@@ -87,20 +115,9 @@ STAGE_REDUCTION_PROFILE = {
     },
 }
 
-# ============================================================
-# Scenarios — multipliers on each stage's reduction.
-# ============================================================
-SCENARIOS = {
-    "Low":      0.75,
-    "Baseline": 1.00,
-    "High":     1.20,
-}
-
+SCENARIOS = {"Low": 0.75, "Baseline": 1.00, "High": 1.20}
 DEFAULT_SCENARIO = "Baseline"
 
-# ============================================================
-# Driver map — single source of truth for stage → driver shares
-# ============================================================
 DRIVER_TO_STAGE = {
     "Renewable electricity transition": "Operations (energy & refrigerants)",
     "Energy efficiency (LED/HVAC)": "Operations (energy & refrigerants)",
@@ -140,19 +157,14 @@ STAGE_DRIVER_MAP = {
         "Energy efficiency (LED/HVAC)": 0.40,
         "Refrigerant management": 0.20,
     },
-    "Seasonal / VM refresh": {
-        "VM & seasonal reuse": 1.00,
-    },
-    "Maintenance & repair": {
-        "Asset longevity & retention": 1.00,
-    },
+    "Seasonal / VM refresh": {"VM & seasonal reuse": 1.00},
+    "Maintenance & repair": {"Asset longevity & retention": 1.00},
     "End of life (waste, take-back)": {
         "Waste diversion": 0.70,
         "Packaging circularity": 0.30,
     },
 }
 
-# Derived — guarantees reconciliation between pie and exec summary
 DRIVER_SHARE_WITHIN_STAGE = STAGE_DRIVER_MAP
 
 def _plan_from_stages(scenario_multiplier=1.0):
@@ -173,18 +185,15 @@ def _compute_initiatives(scenario_multiplier=1.0):
         for stage, baseline in LCA_STAGES.items():
             r_y = min(1.0, STAGE_REDUCTION_PROFILE[stage].get(y, 0.0) * scenario_multiplier)
             r_prev = min(1.0, STAGE_REDUCTION_PROFILE[stage].get(y - 1, 0.0) * scenario_multiplier)
-            incremental = baseline * (r_y - r_prev)
-            if incremental <= 0:
+            inc = baseline * (r_y - r_prev)
+            if inc <= 0:
                 continue
             for drv, share in DRIVER_SHARE_WITHIN_STAGE.get(stage, {}).items():
-                out[drv][y] = out[drv].get(y, 0.0) + incremental * share
+                out[drv][y] = out[drv].get(y, 0.0) + inc * share
     return out
 
 INITIATIVES = _compute_initiatives(1.0)
 
-# ============================================================
-# Scopes, colors, glossaries
-# ============================================================
 DRIVER_SCOPES = {
     "Renewable electricity transition": "Scope 2",
     "Energy efficiency (LED/HVAC)": "Scope 1+2",
@@ -216,23 +225,23 @@ SCOPE_DEFINITIONS = {
     "Scope 2": "Indirect emissions from purchased electricity, heat, steam, or cooling.",
     "Scope 1+2": "Combined direct (Scope 1) and energy-indirect (Scope 2) emissions.",
     "Scope 3": "All other indirect value-chain emissions (15 categories upstream and downstream).",
-    "Scope 3 · Cat 2": "Category 2 — Capital goods. Upstream emissions from goods purchased or acquired for capital use: fixtures, fit-out materials, equipment, furniture.",
-    "Scope 3 · Cat 4/9": "Category 4 (upstream transportation & distribution) and Category 9 (downstream transportation & distribution) — freight, logistics, reverse logistics.",
-    "Scope 3 · Cat 5": "Category 5 — Waste generated in operations. Emissions from treatment and disposal of waste created by the company's own activities.",
-    "Scope 3 · Cat 5/12": "Category 5 (waste generated in operations) combined with Category 12 (end-of-life treatment of sold products) — e.g. packaging sent out with purchases.",
+    "Scope 3 · Cat 2": "Category 2 — Capital goods. Upstream emissions from goods purchased or acquired for capital use.",
+    "Scope 3 · Cat 4/9": "Category 4 (upstream transportation & distribution) and Category 9 (downstream transportation & distribution).",
+    "Scope 3 · Cat 5": "Category 5 — Waste generated in operations.",
+    "Scope 3 · Cat 5/12": "Category 5 (waste generated in operations) combined with Category 12 (end-of-life treatment of sold products).",
 }
 
 DRIVER_DEFINITIONS = {
-    "Renewable electricity transition": "Switching boutique electricity from grid power to renewable sources (PPAs, green tariffs, on-site generation) to decarbonise Scope 2.",
+    "Renewable electricity transition": "Switching boutique electricity from grid power to renewable sources (PPAs, green tariffs, on-site generation).",
     "Energy efficiency (LED/HVAC)": "Reducing electricity consumption per m² through LED retrofit, HVAC optimisation, controls, and trading-hours scheduling.",
-    "Refrigerant management": "Preventing leaks of high-GWP refrigerants from HVAC and display fridges, and transitioning to lower-GWP alternatives (R-32, R-290).",
-    "Circular fit-out redesign": "Designing boutique interiors for reuse — disassembly, modularity, reclaimed materials — to cut the embodied carbon of each renovation cycle.",
-    "VM & seasonal reuse": "Reusing seasonal builds, props, mannequins and display kits across stores and seasons instead of commissioning new assets.",
-    "Waste diversion": "Segregating waste streams at store level and diverting fit-out, VM and packaging waste from landfill to reuse or recycling.",
-    "Logistics optimization": "Shifting freight modes (air → sea), consolidating shipments, and reducing reverse-logistics emissions from returns and take-back.",
-    "Packaging circularity": "Reducing packaging mass, using recycled content, and designing for reuse/recycling (including take-back at point of sale).",
-    "Modular & adaptable design": "Designing fixtures as interchangeable modules that can be reconfigured across seasons and stores rather than replaced.",
-    "Asset longevity & retention": "Extending the service life of fixtures and VM assets through refurbishment, repair, reupholstery, and cross-store transfers.",
+    "Refrigerant management": "Preventing leaks of high-GWP refrigerants and transitioning to lower-GWP alternatives.",
+    "Circular fit-out redesign": "Designing boutique interiors for reuse — disassembly, modularity, reclaimed materials.",
+    "VM & seasonal reuse": "Reusing seasonal builds, props, mannequins and display kits across stores and seasons.",
+    "Waste diversion": "Segregating waste streams at store level and diverting from landfill to reuse or recycling.",
+    "Logistics optimization": "Shifting freight modes (air → sea), consolidating shipments, and reducing reverse-logistics emissions.",
+    "Packaging circularity": "Reducing packaging mass, using recycled content, and designing for reuse/recycling.",
+    "Modular & adaptable design": "Designing fixtures as interchangeable modules that can be reconfigured across seasons and stores.",
+    "Asset longevity & retention": "Extending the service life of fixtures and VM assets through refurbishment, repair, and cross-store transfers.",
 }
 
 ACTION_PLANS = {
@@ -400,80 +409,94 @@ DRIVER_STRUCTURE = {
     },
 }
 
-# Opportunities — (name, cumulative impact to 2035, effort, status, start year, end year)
+# ============================================================
+# 5-axis Effort framework — replaces subjective 1–5 score.
+# Format: (capital_cost, operational_disruption, supplier_readiness,
+#          brand_risk, regulatory_pressure) each 1–5.
+# Composite = rounded mean.
+# ============================================================
 FITOUT_OPPORTUNITIES = [
-    ("Design for disassembly (screws, not glue)", 600.0, 4, "Opportunity", 2026, 2035),
-    ("Modular millwork design", 450.0, 3, "In progress", 2024, 2032),
-    ("Reusable modular partitions", 300.0, 3, "Opportunity", 2026, 2033),
-    ("Take-back scheme for fixtures", 250.0, 4, "Opportunity", 2027, 2035),
-    ("Reclaimed timber sourcing", 200.0, 2, "Acted", 2022, 2030),
-    ("Low-carbon concrete / stone alternatives", 180.0, 3, "Opportunity", 2027, 2034),
-    ("Local supplier sourcing (Asia-based mills)", 150.0, 2, "In progress", 2024, 2035),
-    ("LED retrofit + controls", 120.0, 1, "Acted", 2022, 2026),
-    ("Recyclable mannequins (recycled polystyrene)", 80.0, 1, "Acted", 2023, 2027),
-    ("Material passport for top 20 SKUs", 50.0, 2, "Opportunity", 2026, 2029),
+    ("Design for disassembly (screws, not glue)", 600.0, (5, 3, 4, 4, 3), "Opportunity", 2026, 2035),
+    ("Modular millwork design", 450.0, (4, 3, 3, 3, 2), "In progress", 2024, 2032),
+    ("Reusable modular partitions", 300.0, (3, 3, 3, 3, 2), "Opportunity", 2026, 2033),
+    ("Take-back scheme for fixtures", 250.0, (4, 4, 5, 3, 4), "Opportunity", 2027, 2035),
+    ("Reclaimed timber sourcing", 200.0, (2, 1, 2, 2, 2), "Acted", 2022, 2030),
+    ("Low-carbon concrete / stone alternatives", 180.0, (3, 3, 4, 4, 3), "Opportunity", 2027, 2034),
+    ("Local supplier sourcing (Asia-based mills)", 150.0, (2, 2, 3, 2, 2), "In progress", 2024, 2035),
+    ("LED retrofit + controls", 120.0, (1, 2, 1, 1, 1), "Acted", 2022, 2026),
+    ("Recyclable mannequins (recycled polystyrene)", 80.0, (1, 1, 1, 2, 2), "Acted", 2023, 2027),
+    ("Material passport for top 20 SKUs", 50.0, (2, 2, 3, 1, 3), "Opportunity", 2026, 2029),
 ]
+
 SEASONAL_OPPORTUNITIES = [
-    ("Standardized reusable VM kits", 120.0, 2, "In progress", 2024, 2030),
-    ("Multi-city event set reuse", 100.0, 2, "Acted", 2022, 2028),
-    ("Recycled polystyrene mannequins", 60.0, 1, "Acted", 2022, 2025),
-    ("Digital signage replacing printed graphics", 80.0, 2, "Opportunity", 2026, 2032),
-    ("Reusable window display structures", 70.0, 3, "Opportunity", 2027, 2033),
-    ("Return-and-refurbish scheme for props", 50.0, 3, "Opportunity", 2027, 2034),
-    ("Fabric banner reuse program", 30.0, 1, "In progress", 2024, 2030),
+    ("Standardized reusable VM kits", 120.0, (2, 2, 2, 2, 1), "In progress", 2024, 2030),
+    ("Multi-city event set reuse", 100.0, (2, 2, 2, 2, 1), "Acted", 2022, 2028),
+    ("Recycled polystyrene mannequins", 60.0, (1, 1, 1, 2, 2), "Acted", 2022, 2025),
+    ("Digital signage replacing printed graphics", 80.0, (2, 2, 2, 3, 2), "Opportunity", 2026, 2032),
+    ("Reusable window display structures", 70.0, (3, 3, 2, 3, 2), "Opportunity", 2027, 2033),
+    ("Return-and-refurbish scheme for props", 50.0, (3, 3, 4, 2, 2), "Opportunity", 2027, 2034),
+    ("Fabric banner reuse program", 30.0, (1, 1, 2, 1, 2), "In progress", 2024, 2030),
 ]
+
 RENEWABLE_OPPORTUNITIES = [
-    ("Corporate power purchase agreements", 200.0, 3, "In progress", 2024, 2035),
-    ("Unbundled RECs / green tariffs", 180.0, 2, "Acted", 2022, 2030),
-    ("On-site solar (where viable)", 80.0, 4, "Opportunity", 2027, 2035),
-    ("Landlord renewable provision (green lease)", 40.0, 3, "Opportunity", 2026, 2035),
+    ("Corporate power purchase agreements", 200.0, (3, 2, 3, 1, 4), "In progress", 2024, 2035),
+    ("Unbundled RECs / green tariffs", 180.0, (2, 1, 2, 1, 3), "Acted", 2022, 2030),
+    ("On-site solar (where viable)", 80.0, (4, 3, 4, 2, 3), "Opportunity", 2027, 2035),
+    ("Landlord renewable provision (green lease)", 40.0, (3, 3, 5, 1, 4), "Opportunity", 2026, 2035),
 ]
+
 ENERGY_EFFICIENCY_OPPORTUNITIES = [
-    ("LED base lighting retrofit", 60.0, 1, "Acted", 2022, 2024),
-    ("LED display & track lighting", 50.0, 1, "Acted", 2023, 2025),
-    ("HVAC controls & scheduling", 40.0, 2, "In progress", 2024, 2028),
-    ("Chiller / AHU equipment upgrades", 30.0, 3, "Opportunity", 2026, 2032),
-    ("Sub-metering & monitoring", 20.0, 2, "In progress", 2024, 2027),
+    ("LED base lighting retrofit", 60.0, (1, 2, 1, 1, 2), "Acted", 2022, 2024),
+    ("LED display & track lighting", 50.0, (1, 2, 1, 2, 2), "Acted", 2023, 2025),
+    ("HVAC controls & scheduling", 40.0, (2, 2, 2, 1, 2), "In progress", 2024, 2028),
+    ("Chiller / AHU equipment upgrades", 30.0, (3, 4, 3, 1, 3), "Opportunity", 2026, 2032),
+    ("Sub-metering & monitoring", 20.0, (2, 2, 2, 1, 3), "In progress", 2024, 2027),
 ]
+
 REFRIGERANT_OPPORTUNITIES = [
-    ("Leak detection & preventive maintenance", 70.0, 2, "In progress", 2024, 2032),
-    ("Low-GWP refrigerant transition (R-32, R-290)", 70.0, 3, "Opportunity", 2026, 2035),
-    ("Equipment replacement cycle", 40.0, 3, "Opportunity", 2028, 2035),
+    ("Leak detection & preventive maintenance", 70.0, (2, 2, 2, 1, 3), "In progress", 2024, 2032),
+    ("Low-GWP refrigerant transition (R-32, R-290)", 70.0, (3, 4, 3, 2, 4), "Opportunity", 2026, 2035),
+    ("Equipment replacement cycle", 40.0, (3, 3, 3, 1, 3), "Opportunity", 2028, 2035),
 ]
+
 WASTE_OPPORTUNITIES = [
-    ("Fixture take-back & reuse programme", 100.0, 3, "Opportunity", 2026, 2035),
-    ("Segregated waste streams at store level", 60.0, 2, "In progress", 2024, 2030),
-    ("Mannequin refurbishment scheme", 40.0, 2, "Opportunity", 2027, 2033),
-    ("Local recycling partner network", 30.0, 2, "In progress", 2024, 2032),
+    ("Fixture take-back & reuse programme", 100.0, (3, 3, 4, 2, 3), "Opportunity", 2026, 2035),
+    ("Segregated waste streams at store level", 60.0, (2, 2, 2, 1, 3), "In progress", 2024, 2030),
+    ("Mannequin refurbishment scheme", 40.0, (2, 2, 2, 2, 2), "Opportunity", 2027, 2033),
+    ("Local recycling partner network", 30.0, (2, 2, 3, 1, 2), "In progress", 2024, 2032),
 ]
+
 PACKAGING_OPPORTUNITIES = [
-    ("Reduce packaging mass (thinner bags, boxes)", 60.0, 1, "In progress", 2024, 2028),
-    ("Recycled / FSC-certified content", 50.0, 2, "Acted", 2023, 2027),
-    ("Reusable shopping bags / boxes", 40.0, 2, "In progress", 2024, 2030),
-    ("Packaging take-back at point of sale", 30.0, 3, "Opportunity", 2026, 2033),
-    ("Digital receipts & documentation", 10.0, 1, "Acted", 2022, 2024),
+    ("Reduce packaging mass (thinner bags, boxes)", 60.0, (1, 1, 1, 2, 2), "In progress", 2024, 2028),
+    ("Recycled / FSC-certified content", 50.0, (2, 2, 2, 1, 3), "Acted", 2023, 2027),
+    ("Reusable shopping bags / boxes", 40.0, (2, 3, 2, 2, 2), "In progress", 2024, 2030),
+    ("Packaging take-back at point of sale", 30.0, (3, 3, 3, 2, 3), "Opportunity", 2026, 2033),
+    ("Digital receipts & documentation", 10.0, (1, 1, 1, 1, 1), "Acted", 2022, 2024),
 ]
+
 MODULAR_OPPORTUNITIES = [
-    ("Interchangeable wall / display panels", 180.0, 3, "In progress", 2024, 2032),
-    ("Standard shelving modules (cross-store)", 150.0, 2, "Acted", 2023, 2030),
-    ("Demountable partition systems", 120.0, 3, "Opportunity", 2026, 2035),
-    ("Flexible display tables (configurable)", 60.0, 2, "In progress", 2024, 2030),
-    ("Tool-free assembly fixtures", 40.0, 3, "Opportunity", 2027, 2034),
+    ("Interchangeable wall / display panels", 180.0, (3, 3, 3, 3, 2), "In progress", 2024, 2032),
+    ("Standard shelving modules (cross-store)", 150.0, (2, 2, 2, 2, 2), "Acted", 2023, 2030),
+    ("Demountable partition systems", 120.0, (3, 3, 3, 3, 2), "Opportunity", 2026, 2035),
+    ("Flexible display tables (configurable)", 60.0, (2, 2, 2, 2, 1), "In progress", 2024, 2030),
+    ("Tool-free assembly fixtures", 40.0, (3, 3, 4, 2, 2), "Opportunity", 2027, 2034),
 ]
+
 LONGEVITY_OPPORTUNITIES = [
-    ("Fixture refurbishment programme", 90.0, 2, "In progress", 2024, 2032),
-    ("Reupholstery & repair (vs replacement)", 60.0, 2, "Acted", 2022, 2030),
-    ("Cross-store fixture transfers", 60.0, 2, "In progress", 2024, 2032),
-    ("Long-term maintenance contracts", 40.0, 1, "Acted", 2022, 2028),
-    ("Take-back at end of first life", 30.0, 3, "Opportunity", 2027, 2034),
+    ("Fixture refurbishment programme", 90.0, (2, 2, 2, 2, 2), "In progress", 2024, 2032),
+    ("Reupholstery & repair (vs replacement)", 60.0, (2, 2, 2, 2, 1), "Acted", 2022, 2030),
+    ("Cross-store fixture transfers", 60.0, (2, 3, 3, 2, 1), "In progress", 2024, 2032),
+    ("Long-term maintenance contracts", 40.0, (1, 1, 1, 1, 2), "Acted", 2022, 2028),
+    ("Take-back at end of first life", 30.0, (3, 3, 4, 2, 3), "Opportunity", 2027, 2034),
 ]
+
 LOGISTICS_OPPORTUNITIES = [
-    ("Modal shift air → sea freight", 120.0, 4, "Opportunity", 2027, 2035),
-    ("Shipment consolidation & load optimization", 80.0, 2, "In progress", 2024, 2030),
-    ("Regional / local supplier proximity", 60.0, 2, "Acted", 2022, 2028),
-    ("Reverse logistics network redesign", 50.0, 3, "Opportunity", 2026, 2035),
-    ("Store-to-store transfer optimization", 40.0, 2, "In progress", 2024, 2030),
-    ("Low-carbon last-mile (electric vehicles)", 30.0, 4, "Opportunity", 2028, 2035),
+    ("Modal shift air → sea freight", 120.0, (4, 4, 4, 3, 3), "Opportunity", 2027, 2035),
+    ("Shipment consolidation & load optimization", 80.0, (2, 2, 2, 2, 2), "In progress", 2024, 2030),
+    ("Regional / local supplier proximity", 60.0, (2, 2, 2, 2, 2), "Acted", 2022, 2028),
+    ("Reverse logistics network redesign", 50.0, (3, 3, 3, 2, 3), "Opportunity", 2026, 2035),
+    ("Store-to-store transfer optimization", 40.0, (2, 2, 2, 1, 2), "In progress", 2024, 2030),
+    ("Low-carbon last-mile (electric vehicles)", 30.0, (4, 3, 4, 2, 3), "Opportunity", 2028, 2035),
 ]
 
 COUNTRY_ROLLOUT_LAG = {"China": -1, "Korea": 0, "Hong Kong": 1, "Singapore": 1}
@@ -493,82 +516,58 @@ MONTHLY_PATTERNS = {
     "Asset longevity & retention": [1.0] * 12,
 }
 
-# ============================================================
-# Regulations — countries in scope + EU
-# ============================================================
 REGULATIONS = [
     {"jurisdiction": "EU", "regulation": "Corporate Sustainability Reporting Directive (CSRD)",
-     "requirement": "Mandatory sustainability reporting (ESRS E1 climate change) for large EU-operating companies, including value-chain emissions.",
-     "applies_to_dashboard": "Sets the disclosure standard for Scope 1/2/3, including capital goods and downstream leased assets."},
+     "requirement": "Mandatory sustainability reporting (ESRS E1) for large EU-operating companies.",
+     "applies_to_dashboard": "Sets disclosure standard for Scope 1/2/3 including capital goods."},
     {"jurisdiction": "EU", "regulation": "EU Ecodesign for Sustainable Products Regulation (ESPR)",
-     "requirement": "Digital Product Passport (DPP) required from 2027 for priority product groups; durability, repairability, recycled content disclosures.",
-     "applies_to_dashboard": "Data requirements for material passports on fixtures and packaging; feeds LCA stage calculation basis."},
+     "requirement": "Digital Product Passport from 2027; durability, repairability, recycled content disclosures.",
+     "applies_to_dashboard": "Data requirements for material passports on fixtures and packaging."},
     {"jurisdiction": "EU", "regulation": "EU Corporate Sustainability Due Diligence Directive (CSDDD)",
-     "requirement": "Mandatory human-rights and environmental due diligence across the value chain.",
-     "applies_to_dashboard": "Supplier data on environmental performance, including emissions, embedded in Category 2 and Category 4/9."},
+     "requirement": "Mandatory human-rights and environmental due diligence across value chain.",
+     "applies_to_dashboard": "Supplier environmental data embedded in Category 2 and 4/9."},
     {"jurisdiction": "EU", "regulation": "EU Taxonomy for Sustainable Activities",
-     "requirement": "Classification of economic activities as environmentally sustainable; disclosure of alignment for capital expenditure.",
-     "applies_to_dashboard": "Capex classification for fit-out and renewable electricity investments; supports avoided-emissions claims."},
+     "requirement": "Classification of economic activities as environmentally sustainable; capex alignment disclosure.",
+     "applies_to_dashboard": "Capex classification for fit-out and renewable electricity investments."},
     {"jurisdiction": "Hong Kong", "regulation": "Building Energy Efficiency Ordinance (Cap. 610)",
-     "requirement": "Prescribed buildings must undergo energy audits every 10 years; BEAM Plus certification for new buildings.",
-     "applies_to_dashboard": "Energy performance data for landlord-controlled stores; relevant to Scope 2 (operational control)."},
+     "requirement": "Prescribed buildings must undergo energy audits every 10 years; BEAM Plus for new buildings.",
+     "applies_to_dashboard": "Energy performance data for landlord-controlled stores; Scope 2."},
     {"jurisdiction": "Hong Kong", "regulation": "HKEX ESG Reporting Code (Appendix C2)",
-     "requirement": "Mandatory ESG disclosure for listed issuers, including Scope 1 and 2 emissions and intensity.",
-     "applies_to_dashboard": "Disclosure format for store-level emissions if the parent is HKEX-listed."},
+     "requirement": "Mandatory ESG disclosure for listed issuers including Scope 1/2 emissions.",
+     "applies_to_dashboard": "Disclosure format for store-level emissions."},
     {"jurisdiction": "Singapore", "regulation": "Energy Conservation Act — MEI regime",
-     "requirement": "Large energy users must implement energy management systems; MEI audits require 10% energy reduction within 3 years.",
+     "requirement": "Large energy users must implement energy management; MEI audits require 10% reduction in 3 years.",
      "applies_to_dashboard": "Energy efficiency KPIs and audit-trail for Scope 2 reduction claims."},
     {"jurisdiction": "Singapore", "regulation": "Carbon Pricing Act",
-     "requirement": "Carbon tax on covered facilities above 25 ktCO₂e/yr; currently S$25/tCO₂e rising to S$50–80 by 2030.",
-     "applies_to_dashboard": "Scope 1 emissions above threshold; internal carbon price baseline."},
+     "requirement": "Carbon tax on covered facilities above 25 ktCO2e/yr; rising to S$50–80 by 2030.",
+     "applies_to_dashboard": "Scope 1 threshold; internal carbon price baseline."},
     {"jurisdiction": "Korea", "regulation": "Korea Emissions Trading Scheme (K-ETS)",
-     "requirement": "Mandatory cap-and-trade for entities above 125 ktCO₂e/yr; allowances free-allocation plus auction.",
-     "applies_to_dashboard": "Absolute Scope 1+2 reductions translate to carbon cost exposure for Korean operations."},
+     "requirement": "Mandatory cap-and-trade for entities above 125 ktCO2e/yr.",
+     "applies_to_dashboard": "Absolute Scope 1+2 reductions translate to carbon cost exposure."},
     {"jurisdiction": "Korea", "regulation": "Korea Sustainability Disclosure Standards (KSDS)",
      "requirement": "Aligned with IFRS S1/S2 from 2026 for large listed companies.",
-     "applies_to_dashboard": "Value-chain emissions disclosure, including Category 2 and Category 4/9."},
+     "applies_to_dashboard": "Value-chain emissions disclosure including Cat 2 and 4/9."},
     {"jurisdiction": "China", "regulation": "National ETS (China Carbon Market)",
-     "requirement": "Mandatory ETS for covered sectors; expanding to include more industries, including some retail/finance exposure via electricity.",
-     "applies_to_dashboard": "Indirect exposure via grid emissions and purchased electricity; relevant to Scope 2 market-based reporting."},
+     "requirement": "Mandatory ETS for covered sectors; indirect exposure via grid emissions.",
+     "applies_to_dashboard": "Scope 2 market-based reporting relevance."},
     {"jurisdiction": "China", "regulation": "China Sustainability Disclosure Standards",
-     "requirement": "Aligned with IFRS S1/S2 from 2026 for listed companies; Scope 1/2/3 disclosure.",
+     "requirement": "Aligned with IFRS S1/S2 from 2026 for listed companies.",
      "applies_to_dashboard": "Category 2 and downstream leased asset reporting format."},
     {"jurisdiction": "Global", "regulation": "IFRS S1 / S2 (ISSB)",
-     "requirement": "International baseline for sustainability and climate disclosure; adopted by reference in HK, SG, KR, CN over 2026–2027.",
+     "requirement": "International baseline for sustainability and climate disclosure.",
      "applies_to_dashboard": "Overarching framework for all reported metrics."},
 ]
 
 # ============================================================
-# Data inputs — the fields the data-inputs page lets users edit
-# (defaults are the modeled values above)
+# Physical mass inputs (for Sprint 1 circularity metrics)
 # ============================================================
-DATA_INPUT_FIELDS = {
-    "lca_stage_baselines": {
-        "label": "LCA stage baselines (tCO₂e/yr, baseline year)",
-        "fields": ["Raw material extraction", "Manufacturing / production",
-                   "Transport & distribution", "Store fit-out & construction",
-                   "Operations (energy & refrigerants)", "Seasonal / VM refresh",
-                   "Maintenance & repair", "End of life (waste, take-back)"],
-    },
-    "stage_reduction_anchors": {
-        "label": "Stage reduction profile — anchors (share abated by year)",
-        "years": [2025, 2030, 2035],
-        "fields": ["Raw material extraction", "Manufacturing / production",
-                   "Transport & distribution", "Store fit-out & construction",
-                   "Operations (energy & refrigerants)", "Seasonal / VM refresh",
-                   "Maintenance & repair", "End of life (waste, take-back)"],
-    },
-    "country_weights": {
-        "label": "Country weights per driver (share of driver footprint)",
-        "fields": list(DRIVER_SCOPES.keys()),
-        "columns": MARKETS,
-    },
-    "action_plan_weights": {
-        "label": "Action plan weights per driver (must sum to 100%)",
-        "fields": list(ACTION_PLANS.keys()),
-    },
-    "scenario_multipliers": {
-        "label": "Scenario multipliers (relative to baseline stage curve)",
-        "fields": ["Low", "Baseline", "High"],
-    },
+# Average mass per fixture category (kg) — modeled from typical luxury retail BoQ
+FIXTURE_MASS_KG = {
+    "Millwork & joinery": 4500,   # per boutique, full renovation
+    "Loose furniture": 1800,
+    "Flooring": 3200,
+    "Lighting fixtures": 600,
+    "Partitions": 2200,
 }
+VM_MASS_KG_PER_STORE_YR = 350  # props, mannequins, signage, structures
+PACKAGING_MASS_KG_PER_STORE_YR = 1200  # bags, boxes, tissue
