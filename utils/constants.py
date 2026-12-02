@@ -218,7 +218,6 @@ DRIVER_STRUCTURE = {
     "Asset longevity & retention": {"activity_type": "Scope 3 · Cat 2 — Capital goods", "areas": {"Fixture life extension": {"items": ["Refurbishment", "Reupholstery", "Repair"], "weights": {"Refurbishment": 0.45, "Reupholstery": 0.30, "Repair": 0.25}}, "Cross-store reuse": {"items": ["Fixture transfers", "VM asset transfer"], "weights": {"Fixture transfers": 0.60, "VM asset transfer": 0.40}}}, "area_weights": {"Fixture life extension": 0.55, "Cross-store reuse": 0.45}},
 }
 
-# --- UPDATED WITH REALISTIC DURATIONS (2-4 years typically) ---
 FITOUT_OPPORTUNITIES = [
     ("Design for disassembly (screws, not glue)", 600.0, (5, 3, 4, 4, 3), "Opportunity", 2025, 2028),
     ("Modular millwork design", 450.0, (4, 3, 3, 3, 2), "In progress", 2024, 2027),
@@ -320,7 +319,6 @@ MONTHLY_PATTERNS = {
     "Asset longevity & retention": [1.0] * 12,
 }
 
-# --- UPDATED WITH STATUS FOR CATEGORIZATION ---
 REGULATIONS = [
     {"jurisdiction": "EU", "regulation": "Corporate Sustainability Reporting Directive (CSRD)", "requirement": "Mandatory sustainability reporting (ESRS E1) for large EU-operating companies.", "applies_to_dashboard": "Sets disclosure standard for Scope 1/2/3 including capital goods.", "status": "In effect"},
     {"jurisdiction": "EU", "regulation": "EU Ecodesign for Sustainable Products Regulation (ESPR)", "requirement": "Digital Product Passport from 2027; durability, repairability, recycled content disclosures.", "applies_to_dashboard": "Data requirements for material passports on fixtures and packaging.", "status": "Future"},
@@ -337,7 +335,6 @@ REGULATIONS = [
     {"jurisdiction": "Global", "regulation": "IFRS S1 / S2 (ISSB)", "requirement": "International baseline for sustainability and climate disclosure.", "applies_to_dashboard": "Overarching framework for all reported metrics.", "status": "In effect"},
 ]
 
-# --- ADDED FOR DROPDOWN DESCRIPTIONS ---
 INITIATIVE_DESCRIPTIONS = {
     "Design for disassembly (screws, not glue)": "Replacing adhesives with mechanical fasteners to enable end-of-life component recovery. Challenge: Requires supplier retraining and potential upfront tooling costs.",
     "Modular millwork design": "Standardizing joinery dimensions to allow reconfiguration across different store formats. Challenge: Initial design overhead and potential aesthetic constraints.",
@@ -372,4 +369,4 @@ FIXTURE_MASS_KG = {
 VM_MASS_KG_PER_STORE_YR = 350
 PACKAGING_MASS_KG_PER_STORE_YR = 1200
 
-CONSTANTS_VERSION = "sprint1-v4-refinements-applied"
+CONSTANTS_VERSION = "sprint1-v5-final-refinements"
