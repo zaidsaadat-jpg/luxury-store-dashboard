@@ -5,6 +5,8 @@ ALL VALUES ARE TIER 3 ESTIMATES FROM PUBLIC BENCHMARKS.
 
 MARKETS = ["Hong Kong", "Singapore", "Korea", "China"]
 
+# --- STORE ARCHETYPES & MIX ---
+# Note: Cleaned up trailing spaces in keys for consistency
 STORE_ARCHETYPES = {
     "Flagship": {"avg_gia": 1350, "energy_intensity": 280, "fitout_intensity": 850},
     "Mall boutique": {"avg_gia": 450, "energy_intensity": 260, "fitout_intensity": 750},
@@ -20,8 +22,43 @@ STORE_MIX = {
 
 STORE_COUNTS = {m: sum(STORE_MIX[m].values()) for m in MARKETS}
 
+# --- CALCULATED WEIGHTED AVERAGES FOR GLOBAL USE IN calc.py ---
+# These were missing in the original code, causing ImportError
+total_stores = sum(STORE_COUNTS.values())
+
+if total_stores > 0:
+    # Weighted Average GIA (m²)
+    avg_gia_sum = sum(
+        STORE_MIX[m][arch] * STORE_ARCHETYPES[arch]["avg_gia"]
+        for m in MARKETS 
+        for arch in STORE_ARCHETYPES
+    )
+    AVG_GIA_M2 = avg_gia_sum / total_stores
+    
+    # Weighted Average Energy Intensity (kWh/m²/yr)
+    energy_int_sum = sum(
+        STORE_MIX[m][arch] * STORE_ARCHETYPES[arch]["energy_intensity"]
+        for m in MARKETS 
+        for arch in STORE_ARCHETYPES
+    )
+    ENERGY_INTENSITY = energy_int_sum / total_stores
+    
+    # Weighted Average Fitout Intensity (kg CO2e/m²)
+    fitout_int_sum = sum(
+        STORE_MIX[m][arch] * STORE_ARCHETYPES[arch]["fitout_intensity"]
+        for m in MARKETS 
+        for arch in STORE_ARCHETYPES
+    )
+    FITOUT_INTENSITY = fitout_int_sum / total_stores
+else:
+    AVG_GIA_M2 = 0.0
+    ENERGY_INTENSITY = 0.0
+    FITOUT_INTENSITY = 0.0
+
+# --- GRID FACTORS ---
 GRID_FACTORS = {"Hong Kong": 0.79, "Singapore": 0.50, "Korea": 0.52, "China": 0.53}
 
+# --- OTHER CONSTANTS ---
 REFRIGERANT_KG_PER_STORE = 2.5
 REFRIGERANT_GWP = 1430
 RENOVATION_CYCLE = 5
@@ -50,6 +87,7 @@ LCA_STAGES = {
     "Maintenance & repair": 300.0,
     "End of life (waste, take-back)": 300.0,
 }
+
 BASELINE_TOTAL_TCO2E = sum(LCA_STAGES.values())
 
 STAGE_REDUCTION_PROFILE = {
@@ -89,6 +127,7 @@ STAGE_DRIVER_MAP = {
     "Maintenance & repair": {"Asset longevity & retention": 1.00},
     "End of life (waste, take-back)": {"Waste diversion": 0.70, "Packaging circularity": 0.30},
 }
+
 DRIVER_SHARE_WITHIN_STAGE = STAGE_DRIVER_MAP
 
 def _plan_from_stages(scenario_multiplier=1.0):
@@ -219,6 +258,7 @@ FITOUT_OPPORTUNITIES = [
     ("Recyclable mannequins (recycled polystyrene)", 80.0, (1, 1, 1, 2, 2), "Acted", 2023, 2027),
     ("Material passport for top 20 SKUs", 50.0, (2, 2, 3, 1, 3), "Opportunity", 2026, 2029),
 ]
+
 SEASONAL_OPPORTUNITIES = [
     ("Standardized reusable VM kits", 120.0, (2, 2, 2, 2, 1), "In progress", 2024, 2030),
     ("Multi-city event set reuse", 100.0, (2, 2, 2, 2, 1), "Acted", 2022, 2028),
@@ -228,12 +268,14 @@ SEASONAL_OPPORTUNITIES = [
     ("Return-and-refurbish scheme for props", 50.0, (3, 3, 4, 2, 2), "Opportunity", 2027, 2034),
     ("Fabric banner reuse program", 30.0, (1, 1, 2, 1, 2), "In progress", 2024, 2030),
 ]
+
 RENEWABLE_OPPORTUNITIES = [
     ("Corporate power purchase agreements", 200.0, (3, 2, 3, 1, 4), "In progress", 2024, 2035),
     ("Unbundled RECs / green tariffs", 180.0, (2, 1, 2, 1, 3), "Acted", 2022, 2030),
     ("On-site solar (where viable)", 80.0, (4, 3, 4, 2, 3), "Opportunity", 2027, 2035),
     ("Landlord renewable provision (green lease)", 40.0, (3, 3, 5, 1, 4), "Opportunity", 2026, 2035),
 ]
+
 ENERGY_EFFICIENCY_OPPORTUNITIES = [
     ("LED base lighting retrofit", 60.0, (1, 2, 1, 1, 2), "Acted", 2022, 2024),
     ("LED display & track lighting", 50.0, (1, 2, 1, 2, 2), "Acted", 2023, 2025),
@@ -241,17 +283,20 @@ ENERGY_EFFICIENCY_OPPORTUNITIES = [
     ("Chiller / AHU equipment upgrades", 30.0, (3, 4, 3, 1, 3), "Opportunity", 2026, 2032),
     ("Sub-metering & monitoring", 20.0, (2, 2, 2, 1, 3), "In progress", 2024, 2027),
 ]
+
 REFRIGERANT_OPPORTUNITIES = [
     ("Leak detection & preventive maintenance", 70.0, (2, 2, 2, 1, 3), "In progress", 2024, 2032),
     ("Low-GWP refrigerant transition (R-32, R-290)", 70.0, (3, 4, 3, 2, 4), "Opportunity", 2026, 2035),
     ("Equipment replacement cycle", 40.0, (3, 3, 3, 1, 3), "Opportunity", 2028, 2035),
 ]
+
 WASTE_OPPORTUNITIES = [
     ("Fixture take-back & reuse programme", 100.0, (3, 3, 4, 2, 3), "Opportunity", 2026, 2035),
     ("Segregated waste streams at store level", 60.0, (2, 2, 2, 1, 3), "In progress", 2024, 2030),
     ("Mannequin refurbishment scheme", 40.0, (2, 2, 2, 2, 2), "Opportunity", 2027, 2033),
     ("Local recycling partner network", 30.0, (2, 2, 3, 1, 2), "In progress", 2024, 2032),
 ]
+
 PACKAGING_OPPORTUNITIES = [
     ("Reduce packaging mass (thinner bags, boxes)", 60.0, (1, 1, 1, 2, 2), "In progress", 2024, 2028),
     ("Recycled / FSC-certified content", 50.0, (2, 2, 2, 1, 3), "Acted", 2023, 2027),
@@ -259,6 +304,7 @@ PACKAGING_OPPORTUNITIES = [
     ("Packaging take-back at point of sale", 30.0, (3, 3, 3, 2, 3), "Opportunity", 2026, 2033),
     ("Digital receipts & documentation", 10.0, (1, 1, 1, 1, 1), "Acted", 2022, 2024),
 ]
+
 MODULAR_OPPORTUNITIES = [
     ("Interchangeable wall / display panels", 180.0, (3, 3, 3, 3, 2), "In progress", 2024, 2032),
     ("Standard shelving modules (cross-store)", 150.0, (2, 2, 2, 2, 2), "Acted", 2023, 2030),
@@ -266,6 +312,7 @@ MODULAR_OPPORTUNITIES = [
     ("Flexible display tables (configurable)", 60.0, (2, 2, 2, 2, 1), "In progress", 2024, 2030),
     ("Tool-free assembly fixtures", 40.0, (3, 3, 4, 2, 2), "Opportunity", 2027, 2034),
 ]
+
 LONGEVITY_OPPORTUNITIES = [
     ("Fixture refurbishment programme", 90.0, (2, 2, 2, 2, 2), "In progress", 2024, 2032),
     ("Reupholstery & repair (vs replacement)", 60.0, (2, 2, 2, 2, 1), "Acted", 2022, 2030),
@@ -273,6 +320,7 @@ LONGEVITY_OPPORTUNITIES = [
     ("Long-term maintenance contracts", 40.0, (1, 1, 1, 1, 2), "Acted", 2022, 2028),
     ("Take-back at end of first life", 30.0, (3, 3, 4, 2, 3), "Opportunity", 2027, 2034),
 ]
+
 LOGISTICS_OPPORTUNITIES = [
     ("Modal shift air → sea freight", 120.0, (4, 4, 4, 3, 3), "Opportunity", 2027, 2035),
     ("Shipment consolidation & load optimization", 80.0, (2, 2, 2, 2, 2), "In progress", 2024, 2030),
@@ -283,6 +331,7 @@ LOGISTICS_OPPORTUNITIES = [
 ]
 
 COUNTRY_ROLLOUT_LAG = {"China": -1, "Korea": 0, "Hong Kong": 1, "Singapore": 1}
+
 MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 MONTHLY_PATTERNS = {
@@ -321,7 +370,8 @@ FIXTURE_MASS_KG = {
     "Lighting fixtures": 600,
     "Partitions": 2200,
 }
+
 VM_MASS_KG_PER_STORE_YR = 350
 PACKAGING_MASS_KG_PER_STORE_YR = 1200
 
-CONSTANTS_VERSION = "sprint1-v2-archetypes-intensity-circularity-5axis"
+CONSTANTS_VERSION = "sprint1-v2-archetypes-intensity-circularity-5axis-fixed-imports"
