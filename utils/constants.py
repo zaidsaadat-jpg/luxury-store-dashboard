@@ -6,7 +6,7 @@ ALL VALUES ARE TIER 3 ESTIMATES FROM PUBLIC BENCHMARKS.
 MARKETS = ["Hong Kong", "Singapore", "Korea", "China"]
 
 # ============================================================
-# Store archetypes — split by format rather than a flat average.
+# Store archetypes — split by format rather than flat average.
 # Anchors: Harbour City flagship ~2,320 m²; Lee Gardens ~1,350 m².
 # Energy intensity: HK EMSD retail C36 ~323 kWh/m²/yr; LVMH cap 300.
 # Fit-out: RESET ICICLE 371 kgCO2e/m² (best-in-class) vs 850 (mid-luxury).
@@ -14,8 +14,8 @@ MARKETS = ["Hong Kong", "Singapore", "Korea", "China"]
 STORE_ARCHETYPES = {
     "Flagship": {
         "avg_gia": 1350,
-        "energy_intensity": 280,   # kWh/m²/yr — high display lighting, full HVAC
-        "fitout_intensity": 850,   # kgCO2e/m² A1–A5 — bespoke millwork baseline
+        "energy_intensity": 280,
+        "fitout_intensity": 850,
     },
     "Mall boutique": {
         "avg_gia": 450,
@@ -24,12 +24,11 @@ STORE_ARCHETYPES = {
     },
     "Travel retail": {
         "avg_gia": 120,
-        "energy_intensity": 340,   # small footprint, high display density, 24/7 mall HVAC
-        "fitout_intensity": 550,   # standardized counter fit-out
+        "energy_intensity": 340,
+        "fitout_intensity": 550,
     },
 }
 
-# Store count matrix — modelled from Chanel 2024 tax filing store counts[citation:1]
 STORE_MIX = {
     "Hong Kong": {"Flagship": 2, "Mall boutique": 4, "Travel retail": 2},
     "Singapore": {"Flagship": 1, "Mall boutique": 2, "Travel retail": 0},
@@ -232,16 +231,16 @@ SCOPE_DEFINITIONS = {
 }
 
 DRIVER_DEFINITIONS = {
-    "Renewable electricity transition": "Switching boutique electricity from grid power to renewable sources (PPAs, green tariffs, on-site generation).",
-    "Energy efficiency (LED/HVAC)": "Reducing electricity consumption per m² through LED retrofit, HVAC optimisation, controls, and trading-hours scheduling.",
+    "Renewable electricity transition": "Switching boutique electricity from grid power to renewable sources.",
+    "Energy efficiency (LED/HVAC)": "Reducing electricity consumption per m² through LED retrofit, HVAC optimisation, controls.",
     "Refrigerant management": "Preventing leaks of high-GWP refrigerants and transitioning to lower-GWP alternatives.",
     "Circular fit-out redesign": "Designing boutique interiors for reuse — disassembly, modularity, reclaimed materials.",
     "VM & seasonal reuse": "Reusing seasonal builds, props, mannequins and display kits across stores and seasons.",
     "Waste diversion": "Segregating waste streams at store level and diverting from landfill to reuse or recycling.",
-    "Logistics optimization": "Shifting freight modes (air → sea), consolidating shipments, and reducing reverse-logistics emissions.",
-    "Packaging circularity": "Reducing packaging mass, using recycled content, and designing for reuse/recycling.",
-    "Modular & adaptable design": "Designing fixtures as interchangeable modules that can be reconfigured across seasons and stores.",
-    "Asset longevity & retention": "Extending the service life of fixtures and VM assets through refurbishment, repair, and cross-store transfers.",
+    "Logistics optimization": "Shifting freight modes, consolidating shipments, reducing reverse-logistics emissions.",
+    "Packaging circularity": "Reducing packaging mass, using recycled content, designing for reuse/recycling.",
+    "Modular & adaptable design": "Designing fixtures as interchangeable modules reconfigured across seasons and stores.",
+    "Asset longevity & retention": "Extending the service life of fixtures and VM assets through refurbishment, repair, cross-store transfers.",
 }
 
 ACTION_PLANS = {
@@ -409,12 +408,7 @@ DRIVER_STRUCTURE = {
     },
 }
 
-# ============================================================
-# 5-axis Effort framework — replaces subjective 1–5 score.
-# Format: (capital_cost, operational_disruption, supplier_readiness,
-#          brand_risk, regulatory_pressure) each 1–5.
-# Composite = rounded mean.
-# ============================================================
+# 5-axis effort: (capital_cost, operational_disruption, supplier_readiness, brand_risk, regulatory_pressure)
 FITOUT_OPPORTUNITIES = [
     ("Design for disassembly (screws, not glue)", 600.0, (5, 3, 4, 4, 3), "Opportunity", 2026, 2035),
     ("Modular millwork design", 450.0, (4, 3, 3, 3, 2), "In progress", 2024, 2032),
@@ -559,15 +553,19 @@ REGULATIONS = [
 ]
 
 # ============================================================
-# Physical mass inputs (for Sprint 1 circularity metrics)
+# Physical mass inputs (Sprint 1 circularity)
 # ============================================================
-# Average mass per fixture category (kg) — modeled from typical luxury retail BoQ
 FIXTURE_MASS_KG = {
-    "Millwork & joinery": 4500,   # per boutique, full renovation
+    "Millwork & joinery": 4500,
     "Loose furniture": 1800,
     "Flooring": 3200,
     "Lighting fixtures": 600,
     "Partitions": 2200,
 }
-VM_MASS_KG_PER_STORE_YR = 350  # props, mannequins, signage, structures
-PACKAGING_MASS_KG_PER_STORE_YR = 1200  # bags, boxes, tissue
+VM_MASS_KG_PER_STORE_YR = 350
+PACKAGING_MASS_KG_PER_STORE_YR = 1200
+
+# ============================================================
+# Version marker — presence confirms Sprint 1 constants landed.
+# ============================================================
+CONSTANTS_VERSION = "sprint1-archetypes-intensity-circularity-5axis"
