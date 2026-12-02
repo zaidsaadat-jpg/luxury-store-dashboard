@@ -5,28 +5,10 @@ ALL VALUES ARE TIER 3 ESTIMATES FROM PUBLIC BENCHMARKS.
 
 MARKETS = ["Hong Kong", "Singapore", "Korea", "China"]
 
-# ============================================================
-# Store archetypes — split by format rather than flat average.
-# Anchors: Harbour City flagship ~2,320 m²; Lee Gardens ~1,350 m².
-# Energy intensity: HK EMSD retail C36 ~323 kWh/m²/yr; LVMH cap 300.
-# Fit-out: RESET ICICLE 371 kgCO2e/m² (best-in-class) vs 850 (mid-luxury).
-# ============================================================
 STORE_ARCHETYPES = {
-    "Flagship": {
-        "avg_gia": 1350,
-        "energy_intensity": 280,
-        "fitout_intensity": 850,
-    },
-    "Mall boutique": {
-        "avg_gia": 450,
-        "energy_intensity": 260,
-        "fitout_intensity": 750,
-    },
-    "Travel retail": {
-        "avg_gia": 120,
-        "energy_intensity": 340,
-        "fitout_intensity": 550,
-    },
+    "Flagship": {"avg_gia": 1350, "energy_intensity": 280, "fitout_intensity": 850},
+    "Mall boutique": {"avg_gia": 450, "energy_intensity": 260, "fitout_intensity": 750},
+    "Travel retail": {"avg_gia": 120, "energy_intensity": 340, "fitout_intensity": 550},
 }
 
 STORE_MIX = {
@@ -68,50 +50,17 @@ LCA_STAGES = {
     "Maintenance & repair": 300.0,
     "End of life (waste, take-back)": 300.0,
 }
-
 BASELINE_TOTAL_TCO2E = sum(LCA_STAGES.values())
 
 STAGE_REDUCTION_PROFILE = {
-    "Raw material extraction": {
-        2022: 0.01, 2023: 0.02, 2024: 0.04, 2025: 0.06, 2026: 0.08,
-        2027: 0.10, 2028: 0.13, 2029: 0.16, 2030: 0.20, 2031: 0.25,
-        2032: 0.30, 2033: 0.35, 2034: 0.40, 2035: 0.45,
-    },
-    "Manufacturing / production": {
-        2022: 0.01, 2023: 0.03, 2024: 0.06, 2025: 0.09, 2026: 0.12,
-        2027: 0.16, 2028: 0.21, 2029: 0.26, 2030: 0.31, 2031: 0.37,
-        2032: 0.43, 2033: 0.49, 2034: 0.55, 2035: 0.61,
-    },
-    "Transport & distribution": {
-        2022: 0.00, 2023: 0.01, 2024: 0.02, 2025: 0.04, 2026: 0.06,
-        2027: 0.10, 2028: 0.14, 2029: 0.19, 2030: 0.24, 2031: 0.30,
-        2032: 0.36, 2033: 0.42, 2034: 0.48, 2035: 0.54,
-    },
-    "Store fit-out & construction": {
-        2022: 0.00, 2023: 0.02, 2024: 0.05, 2025: 0.08, 2026: 0.12,
-        2027: 0.17, 2028: 0.22, 2029: 0.27, 2030: 0.32, 2031: 0.37,
-        2032: 0.42, 2033: 0.47, 2034: 0.52, 2035: 0.57,
-    },
-    "Operations (energy & refrigerants)": {
-        2022: 0.04, 2023: 0.10, 2024: 0.17, 2025: 0.24, 2026: 0.30,
-        2027: 0.36, 2028: 0.41, 2029: 0.45, 2030: 0.49, 2031: 0.53,
-        2032: 0.57, 2033: 0.60, 2034: 0.63, 2035: 0.65,
-    },
-    "Seasonal / VM refresh": {
-        2022: 0.03, 2023: 0.08, 2024: 0.14, 2025: 0.20, 2026: 0.27,
-        2027: 0.34, 2028: 0.40, 2029: 0.45, 2030: 0.50, 2031: 0.54,
-        2032: 0.57, 2033: 0.60, 2034: 0.62, 2035: 0.63,
-    },
-    "Maintenance & repair": {
-        2022: 0.02, 2023: 0.05, 2024: 0.08, 2025: 0.12, 2026: 0.16,
-        2027: 0.20, 2028: 0.25, 2029: 0.30, 2030: 0.35, 2031: 0.40,
-        2032: 0.45, 2033: 0.50, 2034: 0.55, 2035: 0.59,
-    },
-    "End of life (waste, take-back)": {
-        2022: 0.01, 2023: 0.03, 2024: 0.07, 2025: 0.11, 2026: 0.16,
-        2027: 0.22, 2028: 0.28, 2029: 0.34, 2030: 0.40, 2031: 0.45,
-        2032: 0.49, 2033: 0.52, 2034: 0.55, 2035: 0.57,
-    },
+    "Raw material extraction": {2022: 0.01, 2023: 0.02, 2024: 0.04, 2025: 0.06, 2026: 0.08, 2027: 0.10, 2028: 0.13, 2029: 0.16, 2030: 0.20, 2031: 0.25, 2032: 0.30, 2033: 0.35, 2034: 0.40, 2035: 0.45},
+    "Manufacturing / production": {2022: 0.01, 2023: 0.03, 2024: 0.06, 2025: 0.09, 2026: 0.12, 2027: 0.16, 2028: 0.21, 2029: 0.26, 2030: 0.31, 2031: 0.37, 2032: 0.43, 2033: 0.49, 2034: 0.55, 2035: 0.61},
+    "Transport & distribution": {2022: 0.00, 2023: 0.01, 2024: 0.02, 2025: 0.04, 2026: 0.06, 2027: 0.10, 2028: 0.14, 2029: 0.19, 2030: 0.24, 2031: 0.30, 2032: 0.36, 2033: 0.42, 2034: 0.48, 2035: 0.54},
+    "Store fit-out & construction": {2022: 0.00, 2023: 0.02, 2024: 0.05, 2025: 0.08, 2026: 0.12, 2027: 0.17, 2028: 0.22, 2029: 0.27, 2030: 0.32, 2031: 0.37, 2032: 0.42, 2033: 0.47, 2034: 0.52, 2035: 0.57},
+    "Operations (energy & refrigerants)": {2022: 0.04, 2023: 0.10, 2024: 0.17, 2025: 0.24, 2026: 0.30, 2027: 0.36, 2028: 0.41, 2029: 0.45, 2030: 0.49, 2031: 0.53, 2032: 0.57, 2033: 0.60, 2034: 0.63, 2035: 0.65},
+    "Seasonal / VM refresh": {2022: 0.03, 2023: 0.08, 2024: 0.14, 2025: 0.20, 2026: 0.27, 2027: 0.34, 2028: 0.40, 2029: 0.45, 2030: 0.50, 2031: 0.54, 2032: 0.57, 2033: 0.60, 2034: 0.62, 2035: 0.63},
+    "Maintenance & repair": {2022: 0.02, 2023: 0.05, 2024: 0.08, 2025: 0.12, 2026: 0.16, 2027: 0.20, 2028: 0.25, 2029: 0.30, 2030: 0.35, 2031: 0.40, 2032: 0.45, 2033: 0.50, 2034: 0.55, 2035: 0.59},
+    "End of life (waste, take-back)": {2022: 0.01, 2023: 0.03, 2024: 0.07, 2025: 0.11, 2026: 0.16, 2027: 0.22, 2028: 0.28, 2029: 0.34, 2030: 0.40, 2031: 0.45, 2032: 0.49, 2033: 0.52, 2034: 0.55, 2035: 0.57},
 }
 
 SCENARIOS = {"Low": 0.75, "Baseline": 1.00, "High": 1.20}
@@ -131,39 +80,15 @@ DRIVER_TO_STAGE = {
 }
 
 STAGE_DRIVER_MAP = {
-    "Raw material extraction": {
-        "Circular fit-out redesign": 0.60,
-        "Modular & adaptable design": 0.20,
-        "Asset longevity & retention": 0.20,
-    },
-    "Manufacturing / production": {
-        "Circular fit-out redesign": 0.35,
-        "Modular & adaptable design": 0.20,
-        "Asset longevity & retention": 0.15,
-        "Packaging circularity": 0.20,
-        "VM & seasonal reuse": 0.10,
-    },
-    "Transport & distribution": {
-        "Logistics optimization": 0.80,
-        "Packaging circularity": 0.20,
-    },
-    "Store fit-out & construction": {
-        "Circular fit-out redesign": 0.70,
-        "Modular & adaptable design": 0.30,
-    },
-    "Operations (energy & refrigerants)": {
-        "Renewable electricity transition": 0.40,
-        "Energy efficiency (LED/HVAC)": 0.40,
-        "Refrigerant management": 0.20,
-    },
+    "Raw material extraction": {"Circular fit-out redesign": 0.60, "Modular & adaptable design": 0.20, "Asset longevity & retention": 0.20},
+    "Manufacturing / production": {"Circular fit-out redesign": 0.35, "Modular & adaptable design": 0.20, "Asset longevity & retention": 0.15, "Packaging circularity": 0.20, "VM & seasonal reuse": 0.10},
+    "Transport & distribution": {"Logistics optimization": 0.80, "Packaging circularity": 0.20},
+    "Store fit-out & construction": {"Circular fit-out redesign": 0.70, "Modular & adaptable design": 0.30},
+    "Operations (energy & refrigerants)": {"Renewable electricity transition": 0.40, "Energy efficiency (LED/HVAC)": 0.40, "Refrigerant management": 0.20},
     "Seasonal / VM refresh": {"VM & seasonal reuse": 1.00},
     "Maintenance & repair": {"Asset longevity & retention": 1.00},
-    "End of life (waste, take-back)": {
-        "Waste diversion": 0.70,
-        "Packaging circularity": 0.30,
-    },
+    "End of life (waste, take-back)": {"Waste diversion": 0.70, "Packaging circularity": 0.30},
 }
-
 DRIVER_SHARE_WITHIN_STAGE = STAGE_DRIVER_MAP
 
 def _plan_from_stages(scenario_multiplier=1.0):
@@ -244,68 +169,16 @@ DRIVER_DEFINITIONS = {
 }
 
 ACTION_PLANS = {
-    "Circular fit-out redesign": {
-        "Design for disassembly (screws vs glue)": 0.30,
-        "Modular & reconfigurable fixtures": 0.25,
-        "Recycled / reclaimed materials": 0.20,
-        "Low-carbon material substitution": 0.15,
-        "Local / regional sourcing": 0.10,
-    },
-    "VM & seasonal reuse": {
-        "Reusable display structures": 0.30,
-        "Standardized kits across stores": 0.25,
-        "Refurbishment of props & mannequins": 0.20,
-        "Digital signage replacing print": 0.15,
-        "Cross-season / cross-city reuse": 0.10,
-    },
-    "Renewable electricity transition": {
-        "Corporate power purchase agreements": 0.40,
-        "Unbundled RECs / green tariffs": 0.35,
-        "On-site solar generation": 0.15,
-        "Landlord renewable provision": 0.10,
-    },
-    "Energy efficiency (LED/HVAC)": {
-        "LED base lighting retrofit": 0.30,
-        "LED display & track lighting": 0.25,
-        "HVAC controls & scheduling": 0.20,
-        "Chiller / AHU equipment upgrades": 0.15,
-        "Sub-metering & monitoring": 0.10,
-    },
-    "Refrigerant management": {
-        "Leak detection & preventive maintenance": 0.40,
-        "Low-GWP refrigerant transition": 0.40,
-        "Equipment replacement cycle": 0.20,
-    },
-    "Waste diversion": {
-        "Segregated recycling streams": 0.35,
-        "Take-back schemes (fixtures, packaging)": 0.30,
-        "Reuse / donation programmes": 0.20,
-        "Composting / energy recovery": 0.15,
-    },
-    "Logistics optimization": {
-        "Modal shift air → sea freight": 0.40,
-        "Shipment consolidation & load optimization": 0.25,
-        "Reverse logistics network redesign": 0.20,
-        "Regional / local supplier proximity": 0.15,
-    },
-    "Packaging circularity": {
-        "Reduce packaging mass": 0.30,
-        "Recycled / certified content": 0.30,
-        "Reusable packaging (bags, boxes)": 0.25,
-        "Take-back at point of sale": 0.15,
-    },
-    "Modular & adaptable design": {
-        "Interchangeable wall & display panels": 0.35,
-        "Standard shelving modules": 0.30,
-        "Demountable partition systems": 0.25,
-        "Flexible display tables": 0.10,
-    },
-    "Asset longevity & retention": {
-        "Fixture refurbishment programme": 0.35,
-        "Reupholstery & repair": 0.25,
-        "Cross-store fixture transfers": 0.25,
-        "Long-term maintenance contracts": 0.15,
-    },
+    "Circular fit-out redesign": {"Design for disassembly (screws vs glue)": 0.30, "Modular & reconfigurable fixtures": 0.25, "Recycled / reclaimed materials": 0.20, "Low-carbon material substitution": 0.15, "Local / regional sourcing": 0.10},
+    "VM & seasonal reuse": {"Reusable display structures": 0.30, "Standardized kits across stores": 0.25, "Refurbishment of props & mannequins": 0.20, "Digital signage replacing print": 0.15, "Cross-season / cross-city reuse": 0.10},
+    "Renewable electricity transition": {"Corporate power purchase agreements": 0.40, "Unbundled RECs / green tariffs": 0.35, "On-site solar generation": 0.15, "Landlord renewable provision": 0.10},
+    "Energy efficiency (LED/HVAC)": {"LED base lighting retrofit": 0.30, "LED display & track lighting": 0.25, "HVAC controls & scheduling": 0.20, "Chiller / AHU equipment upgrades": 0.15, "Sub-metering & monitoring": 0.10},
+    "Refrigerant management": {"Leak detection & preventive maintenance": 0.40, "Low-GWP refrigerant transition": 0.40, "Equipment replacement cycle": 0.20},
+    "Waste diversion": {"Segregated recycling streams": 0.35, "Take-back schemes (fixtures, packaging)": 0.30, "Reuse / donation programmes": 0.20, "Composting / energy recovery": 0.15},
+    "Logistics optimization": {"Modal shift air → sea freight": 0.40, "Shipment consolidation & load optimization": 0.25, "Reverse logistics network redesign": 0.20, "Regional / local supplier proximity": 0.15},
+    "Packaging circularity": {"Reduce packaging mass": 0.30, "Recycled / certified content": 0.30, "Reusable packaging (bags, boxes)": 0.25, "Take-back at point of sale": 0.15},
+    "Modular & adaptable design": {"Interchangeable wall & display panels": 0.35, "Standard shelving modules": 0.30, "Demountable partition systems": 0.25, "Flexible display tables": 0.10},
+    "Asset longevity & retention": {"Fixture refurbishment programme": 0.35, "Reupholstery & repair": 0.25, "Cross-store fixture transfers": 0.25, "Long-term maintenance contracts": 0.15},
 }
 
 COUNTRY_WEIGHTS = {
@@ -322,93 +195,18 @@ COUNTRY_WEIGHTS = {
 }
 
 DRIVER_STRUCTURE = {
-    "Renewable electricity transition": {
-        "activity_type": "Scope 2 — Purchased electricity",
-        "areas": {"Boutique electricity": {
-            "items": ["Base lighting", "Display lighting", "HVAC", "AV/POS"],
-            "weights": {"Base lighting": 0.30, "Display lighting": 0.35, "HVAC": 0.25, "AV/POS": 0.10},
-        }},
-        "area_weights": {"Boutique electricity": 1.0},
-    },
-    "Energy efficiency (LED/HVAC)": {
-        "activity_type": "Scope 1+2 — Energy efficiency",
-        "areas": {
-            "HVAC": {"items": ["Chillers", "AHUs", "Controls"], "weights": {"Chillers": 0.50, "AHUs": 0.30, "Controls": 0.20}},
-            "Lighting": {"items": ["Base lighting", "Display lighting", "Track lighting"], "weights": {"Base lighting": 0.40, "Display lighting": 0.35, "Track lighting": 0.25}},
-        },
-        "area_weights": {"HVAC": 0.55, "Lighting": 0.45},
-    },
-    "Refrigerant management": {
-        "activity_type": "Scope 1 — Refrigerants",
-        "areas": {"Refrigeration": {"items": ["HVAC refrigerant", "Display fridges"], "weights": {"HVAC refrigerant": 0.80, "Display fridges": 0.20}}},
-        "area_weights": {"Refrigeration": 1.0},
-    },
-    "Circular fit-out redesign": {
-        "activity_type": "Scope 3 · Cat 2 — Capital goods",
-        "areas": {
-            "Millwork & joinery": {"items": ["Wall panels", "Cash wraps", "Built-in shelving"], "weights": {"Wall panels": 0.40, "Cash wraps": 0.25, "Built-in shelving": 0.35}},
-            "Loose furniture": {"items": ["Display tables", "Seating", "Wardrobes"], "weights": {"Display tables": 0.40, "Seating": 0.25, "Wardrobes": 0.35}},
-            "Flooring": {"items": ["Carpet", "Stone", "Timber"], "weights": {"Carpet": 0.40, "Stone": 0.35, "Timber": 0.25}},
-            "Lighting fixtures": {"items": ["Decorative luminaires", "Track systems"], "weights": {"Decorative luminaires": 0.55, "Track systems": 0.45}},
-            "Partitions": {"items": ["Feature walls", "Demountable partitions"], "weights": {"Feature walls": 0.55, "Demountable partitions": 0.45}},
-        },
-        "area_weights": {"Millwork & joinery": 0.30, "Loose furniture": 0.20, "Flooring": 0.15, "Lighting fixtures": 0.15, "Partitions": 0.20},
-    },
-    "VM & seasonal reuse": {
-        "activity_type": "Scope 3 — Seasonal / VM",
-        "areas": {
-            "Window displays": {"items": ["Prop structures", "Backdrops", "Lighting"], "weights": {"Prop structures": 0.45, "Backdrops": 0.35, "Lighting": 0.20}},
-            "Mannequins & forms": {"items": ["Full mannequins", "Bust forms", "Hands/feet"], "weights": {"Full mannequins": 0.55, "Bust forms": 0.30, "Hands/feet": 0.15}},
-            "In-store installations": {"items": ["Plinths", "Risers", "Campaign sets"], "weights": {"Plinths": 0.30, "Risers": 0.25, "Campaign sets": 0.45}},
-            "Graphics & signage": {"items": ["Printed panels", "Acrylic signs", "Fabric banners"], "weights": {"Printed panels": 0.45, "Acrylic signs": 0.35, "Fabric banners": 0.20}},
-        },
-        "area_weights": {"Window displays": 0.30, "Mannequins & forms": 0.25, "In-store installations": 0.25, "Graphics & signage": 0.20},
-    },
-    "Waste diversion": {
-        "activity_type": "Scope 3 · Cat 5 — Waste",
-        "areas": {
-            "Fit-out waste": {"items": ["Timber", "Metal", "Acrylic"], "weights": {"Timber": 0.40, "Metal": 0.35, "Acrylic": 0.25}},
-            "VM waste": {"items": ["Props", "Mannequins", "Signage"], "weights": {"Props": 0.45, "Mannequins": 0.30, "Signage": 0.25}},
-            "Packaging waste": {"items": ["Cardboard", "Tissue", "Bags"], "weights": {"Cardboard": 0.50, "Tissue": 0.30, "Bags": 0.20}},
-        },
-        "area_weights": {"Fit-out waste": 0.55, "VM waste": 0.25, "Packaging waste": 0.20},
-    },
-    "Logistics optimization": {
-        "activity_type": "Scope 3 · Cat 4/9 — Transport",
-        "areas": {
-            "Inbound freight": {"items": ["Sea freight", "Air freight", "Road"], "weights": {"Sea freight": 0.55, "Air freight": 0.30, "Road": 0.15}},
-            "Store-to-store transfers": {"items": ["Fixtures", "VM props", "Product"], "weights": {"Fixtures": 0.40, "VM props": 0.30, "Product": 0.30}},
-            "Reverse logistics": {"items": ["Returns processing", "Take-back haulage"], "weights": {"Returns processing": 0.60, "Take-back haulage": 0.40}},
-        },
-        "area_weights": {"Inbound freight": 0.45, "Store-to-store transfers": 0.30, "Reverse logistics": 0.25},
-    },
-    "Packaging circularity": {
-        "activity_type": "Scope 3 · Cat 5/12 — Packaging",
-        "areas": {
-            "Retail packaging": {"items": ["Shopping bags", "Product boxes", "Tissue"], "weights": {"Shopping bags": 0.50, "Product boxes": 0.30, "Tissue": 0.20}},
-            "Delivery packaging": {"items": ["E-commerce boxes", "Fillers", "Tape"], "weights": {"E-commerce boxes": 0.55, "Fillers": 0.25, "Tape": 0.20}},
-        },
-        "area_weights": {"Retail packaging": 0.60, "Delivery packaging": 0.40},
-    },
-    "Modular & adaptable design": {
-        "activity_type": "Scope 3 · Cat 2 — Capital goods",
-        "areas": {
-            "Modular fixtures": {"items": ["Interchangeable panels", "Standard shelving modules", "Modular display tables"], "weights": {"Interchangeable panels": 0.40, "Standard shelving modules": 0.35, "Modular display tables": 0.25}},
-            "Demountable partitions": {"items": ["Demountable walls", "Movable screens", "Flexible columns"], "weights": {"Demountable walls": 0.50, "Movable screens": 0.30, "Flexible columns": 0.20}},
-        },
-        "area_weights": {"Modular fixtures": 0.60, "Demountable partitions": 0.40},
-    },
-    "Asset longevity & retention": {
-        "activity_type": "Scope 3 · Cat 2 — Capital goods",
-        "areas": {
-            "Fixture life extension": {"items": ["Refurbishment", "Reupholstery", "Repair"], "weights": {"Refurbishment": 0.45, "Reupholstery": 0.30, "Repair": 0.25}},
-            "Cross-store reuse": {"items": ["Fixture transfers", "VM asset transfer"], "weights": {"Fixture transfers": 0.60, "VM asset transfer": 0.40}},
-        },
-        "area_weights": {"Fixture life extension": 0.55, "Cross-store reuse": 0.45},
-    },
+    "Renewable electricity transition": {"activity_type": "Scope 2 — Purchased electricity", "areas": {"Boutique electricity": {"items": ["Base lighting", "Display lighting", "HVAC", "AV/POS"], "weights": {"Base lighting": 0.30, "Display lighting": 0.35, "HVAC": 0.25, "AV/POS": 0.10}}}, "area_weights": {"Boutique electricity": 1.0}},
+    "Energy efficiency (LED/HVAC)": {"activity_type": "Scope 1+2 — Energy efficiency", "areas": {"HVAC": {"items": ["Chillers", "AHUs", "Controls"], "weights": {"Chillers": 0.50, "AHUs": 0.30, "Controls": 0.20}}, "Lighting": {"items": ["Base lighting", "Display lighting", "Track lighting"], "weights": {"Base lighting": 0.40, "Display lighting": 0.35, "Track lighting": 0.25}}}, "area_weights": {"HVAC": 0.55, "Lighting": 0.45}},
+    "Refrigerant management": {"activity_type": "Scope 1 — Refrigerants", "areas": {"Refrigeration": {"items": ["HVAC refrigerant", "Display fridges"], "weights": {"HVAC refrigerant": 0.80, "Display fridges": 0.20}}}, "area_weights": {"Refrigeration": 1.0}},
+    "Circular fit-out redesign": {"activity_type": "Scope 3 · Cat 2 — Capital goods", "areas": {"Millwork & joinery": {"items": ["Wall panels", "Cash wraps", "Built-in shelving"], "weights": {"Wall panels": 0.40, "Cash wraps": 0.25, "Built-in shelving": 0.35}}, "Loose furniture": {"items": ["Display tables", "Seating", "Wardrobes"], "weights": {"Display tables": 0.40, "Seating": 0.25, "Wardrobes": 0.35}}, "Flooring": {"items": ["Carpet", "Stone", "Timber"], "weights": {"Carpet": 0.40, "Stone": 0.35, "Timber": 0.25}}, "Lighting fixtures": {"items": ["Decorative luminaires", "Track systems"], "weights": {"Decorative luminaires": 0.55, "Track systems": 0.45}}, "Partitions": {"items": ["Feature walls", "Demountable partitions"], "weights": {"Feature walls": 0.55, "Demountable partitions": 0.45}}}, "area_weights": {"Millwork & joinery": 0.30, "Loose furniture": 0.20, "Flooring": 0.15, "Lighting fixtures": 0.15, "Partitions": 0.20}},
+    "VM & seasonal reuse": {"activity_type": "Scope 3 — Seasonal / VM", "areas": {"Window displays": {"items": ["Prop structures", "Backdrops", "Lighting"], "weights": {"Prop structures": 0.45, "Backdrops": 0.35, "Lighting": 0.20}}, "Mannequins & forms": {"items": ["Full mannequins", "Bust forms", "Hands/feet"], "weights": {"Full mannequins": 0.55, "Bust forms": 0.30, "Hands/feet": 0.15}}, "In-store installations": {"items": ["Plinths", "Risers", "Campaign sets"], "weights": {"Plinths": 0.30, "Risers": 0.25, "Campaign sets": 0.45}}, "Graphics & signage": {"items": ["Printed panels", "Acrylic signs", "Fabric banners"], "weights": {"Printed panels": 0.45, "Acrylic signs": 0.35, "Fabric banners": 0.20}}}, "area_weights": {"Window displays": 0.30, "Mannequins & forms": 0.25, "In-store installations": 0.25, "Graphics & signage": 0.20}},
+    "Waste diversion": {"activity_type": "Scope 3 · Cat 5 — Waste", "areas": {"Fit-out waste": {"items": ["Timber", "Metal", "Acrylic"], "weights": {"Timber": 0.40, "Metal": 0.35, "Acrylic": 0.25}}, "VM waste": {"items": ["Props", "Mannequins", "Signage"], "weights": {"Props": 0.45, "Mannequins": 0.30, "Signage": 0.25}}, "Packaging waste": {"items": ["Cardboard", "Tissue", "Bags"], "weights": {"Cardboard": 0.50, "Tissue": 0.30, "Bags": 0.20}}}, "area_weights": {"Fit-out waste": 0.55, "VM waste": 0.25, "Packaging waste": 0.20}},
+    "Logistics optimization": {"activity_type": "Scope 3 · Cat 4/9 — Transport", "areas": {"Inbound freight": {"items": ["Sea freight", "Air freight", "Road"], "weights": {"Sea freight": 0.55, "Air freight": 0.30, "Road": 0.15}}, "Store-to-store transfers": {"items": ["Fixtures", "VM props", "Product"], "weights": {"Fixtures": 0.40, "VM props": 0.30, "Product": 0.30}}, "Reverse logistics": {"items": ["Returns processing", "Take-back haulage"], "weights": {"Returns processing": 0.60, "Take-back haulage": 0.40}}}, "area_weights": {"Inbound freight": 0.45, "Store-to-store transfers": 0.30, "Reverse logistics": 0.25}},
+    "Packaging circularity": {"activity_type": "Scope 3 · Cat 5/12 — Packaging", "areas": {"Retail packaging": {"items": ["Shopping bags", "Product boxes", "Tissue"], "weights": {"Shopping bags": 0.50, "Product boxes": 0.30, "Tissue": 0.20}}, "Delivery packaging": {"items": ["E-commerce boxes", "Fillers", "Tape"], "weights": {"E-commerce boxes": 0.55, "Fillers": 0.25, "Tape": 0.20}}}, "area_weights": {"Retail packaging": 0.60, "Delivery packaging": 0.40}},
+    "Modular & adaptable design": {"activity_type": "Scope 3 · Cat 2 — Capital goods", "areas": {"Modular fixtures": {"items": ["Interchangeable panels", "Standard shelving modules", "Modular display tables"], "weights": {"Interchangeable panels": 0.40, "Standard shelving modules": 0.35, "Modular display tables": 0.25}}, "Demountable partitions": {"items": ["Demountable walls", "Movable screens", "Flexible columns"], "weights": {"Demountable walls": 0.50, "Movable screens": 0.30, "Flexible columns": 0.20}}}, "area_weights": {"Modular fixtures": 0.60, "Demountable partitions": 0.40}},
+    "Asset longevity & retention": {"activity_type": "Scope 3 · Cat 2 — Capital goods", "areas": {"Fixture life extension": {"items": ["Refurbishment", "Reupholstery", "Repair"], "weights": {"Refurbishment": 0.45, "Reupholstery": 0.30, "Repair": 0.25}}, "Cross-store reuse": {"items": ["Fixture transfers", "VM asset transfer"], "weights": {"Fixture transfers": 0.60, "VM asset transfer": 0.40}}}, "area_weights": {"Fixture life extension": 0.55, "Cross-store reuse": 0.45}},
 }
 
-# 5-axis effort: (capital_cost, operational_disruption, supplier_readiness, brand_risk, regulatory_pressure)
 FITOUT_OPPORTUNITIES = [
     ("Design for disassembly (screws, not glue)", 600.0, (5, 3, 4, 4, 3), "Opportunity", 2026, 2035),
     ("Modular millwork design", 450.0, (4, 3, 3, 3, 2), "In progress", 2024, 2032),
@@ -421,7 +219,6 @@ FITOUT_OPPORTUNITIES = [
     ("Recyclable mannequins (recycled polystyrene)", 80.0, (1, 1, 1, 2, 2), "Acted", 2023, 2027),
     ("Material passport for top 20 SKUs", 50.0, (2, 2, 3, 1, 3), "Opportunity", 2026, 2029),
 ]
-
 SEASONAL_OPPORTUNITIES = [
     ("Standardized reusable VM kits", 120.0, (2, 2, 2, 2, 1), "In progress", 2024, 2030),
     ("Multi-city event set reuse", 100.0, (2, 2, 2, 2, 1), "Acted", 2022, 2028),
@@ -431,14 +228,12 @@ SEASONAL_OPPORTUNITIES = [
     ("Return-and-refurbish scheme for props", 50.0, (3, 3, 4, 2, 2), "Opportunity", 2027, 2034),
     ("Fabric banner reuse program", 30.0, (1, 1, 2, 1, 2), "In progress", 2024, 2030),
 ]
-
 RENEWABLE_OPPORTUNITIES = [
     ("Corporate power purchase agreements", 200.0, (3, 2, 3, 1, 4), "In progress", 2024, 2035),
     ("Unbundled RECs / green tariffs", 180.0, (2, 1, 2, 1, 3), "Acted", 2022, 2030),
     ("On-site solar (where viable)", 80.0, (4, 3, 4, 2, 3), "Opportunity", 2027, 2035),
     ("Landlord renewable provision (green lease)", 40.0, (3, 3, 5, 1, 4), "Opportunity", 2026, 2035),
 ]
-
 ENERGY_EFFICIENCY_OPPORTUNITIES = [
     ("LED base lighting retrofit", 60.0, (1, 2, 1, 1, 2), "Acted", 2022, 2024),
     ("LED display & track lighting", 50.0, (1, 2, 1, 2, 2), "Acted", 2023, 2025),
@@ -446,20 +241,17 @@ ENERGY_EFFICIENCY_OPPORTUNITIES = [
     ("Chiller / AHU equipment upgrades", 30.0, (3, 4, 3, 1, 3), "Opportunity", 2026, 2032),
     ("Sub-metering & monitoring", 20.0, (2, 2, 2, 1, 3), "In progress", 2024, 2027),
 ]
-
 REFRIGERANT_OPPORTUNITIES = [
     ("Leak detection & preventive maintenance", 70.0, (2, 2, 2, 1, 3), "In progress", 2024, 2032),
     ("Low-GWP refrigerant transition (R-32, R-290)", 70.0, (3, 4, 3, 2, 4), "Opportunity", 2026, 2035),
     ("Equipment replacement cycle", 40.0, (3, 3, 3, 1, 3), "Opportunity", 2028, 2035),
 ]
-
 WASTE_OPPORTUNITIES = [
     ("Fixture take-back & reuse programme", 100.0, (3, 3, 4, 2, 3), "Opportunity", 2026, 2035),
     ("Segregated waste streams at store level", 60.0, (2, 2, 2, 1, 3), "In progress", 2024, 2030),
     ("Mannequin refurbishment scheme", 40.0, (2, 2, 2, 2, 2), "Opportunity", 2027, 2033),
     ("Local recycling partner network", 30.0, (2, 2, 3, 1, 2), "In progress", 2024, 2032),
 ]
-
 PACKAGING_OPPORTUNITIES = [
     ("Reduce packaging mass (thinner bags, boxes)", 60.0, (1, 1, 1, 2, 2), "In progress", 2024, 2028),
     ("Recycled / FSC-certified content", 50.0, (2, 2, 2, 1, 3), "Acted", 2023, 2027),
@@ -467,7 +259,6 @@ PACKAGING_OPPORTUNITIES = [
     ("Packaging take-back at point of sale", 30.0, (3, 3, 3, 2, 3), "Opportunity", 2026, 2033),
     ("Digital receipts & documentation", 10.0, (1, 1, 1, 1, 1), "Acted", 2022, 2024),
 ]
-
 MODULAR_OPPORTUNITIES = [
     ("Interchangeable wall / display panels", 180.0, (3, 3, 3, 3, 2), "In progress", 2024, 2032),
     ("Standard shelving modules (cross-store)", 150.0, (2, 2, 2, 2, 2), "Acted", 2023, 2030),
@@ -475,7 +266,6 @@ MODULAR_OPPORTUNITIES = [
     ("Flexible display tables (configurable)", 60.0, (2, 2, 2, 2, 1), "In progress", 2024, 2030),
     ("Tool-free assembly fixtures", 40.0, (3, 3, 4, 2, 2), "Opportunity", 2027, 2034),
 ]
-
 LONGEVITY_OPPORTUNITIES = [
     ("Fixture refurbishment programme", 90.0, (2, 2, 2, 2, 2), "In progress", 2024, 2032),
     ("Reupholstery & repair (vs replacement)", 60.0, (2, 2, 2, 2, 1), "Acted", 2022, 2030),
@@ -483,7 +273,6 @@ LONGEVITY_OPPORTUNITIES = [
     ("Long-term maintenance contracts", 40.0, (1, 1, 1, 1, 2), "Acted", 2022, 2028),
     ("Take-back at end of first life", 30.0, (3, 3, 4, 2, 3), "Opportunity", 2027, 2034),
 ]
-
 LOGISTICS_OPPORTUNITIES = [
     ("Modal shift air → sea freight", 120.0, (4, 4, 4, 3, 3), "Opportunity", 2027, 2035),
     ("Shipment consolidation & load optimization", 80.0, (2, 2, 2, 2, 2), "In progress", 2024, 2030),
@@ -494,7 +283,6 @@ LOGISTICS_OPPORTUNITIES = [
 ]
 
 COUNTRY_ROLLOUT_LAG = {"China": -1, "Korea": 0, "Hong Kong": 1, "Singapore": 1}
-
 MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 MONTHLY_PATTERNS = {
@@ -511,50 +299,21 @@ MONTHLY_PATTERNS = {
 }
 
 REGULATIONS = [
-    {"jurisdiction": "EU", "regulation": "Corporate Sustainability Reporting Directive (CSRD)",
-     "requirement": "Mandatory sustainability reporting (ESRS E1) for large EU-operating companies.",
-     "applies_to_dashboard": "Sets disclosure standard for Scope 1/2/3 including capital goods."},
-    {"jurisdiction": "EU", "regulation": "EU Ecodesign for Sustainable Products Regulation (ESPR)",
-     "requirement": "Digital Product Passport from 2027; durability, repairability, recycled content disclosures.",
-     "applies_to_dashboard": "Data requirements for material passports on fixtures and packaging."},
-    {"jurisdiction": "EU", "regulation": "EU Corporate Sustainability Due Diligence Directive (CSDDD)",
-     "requirement": "Mandatory human-rights and environmental due diligence across value chain.",
-     "applies_to_dashboard": "Supplier environmental data embedded in Category 2 and 4/9."},
-    {"jurisdiction": "EU", "regulation": "EU Taxonomy for Sustainable Activities",
-     "requirement": "Classification of economic activities as environmentally sustainable; capex alignment disclosure.",
-     "applies_to_dashboard": "Capex classification for fit-out and renewable electricity investments."},
-    {"jurisdiction": "Hong Kong", "regulation": "Building Energy Efficiency Ordinance (Cap. 610)",
-     "requirement": "Prescribed buildings must undergo energy audits every 10 years; BEAM Plus for new buildings.",
-     "applies_to_dashboard": "Energy performance data for landlord-controlled stores; Scope 2."},
-    {"jurisdiction": "Hong Kong", "regulation": "HKEX ESG Reporting Code (Appendix C2)",
-     "requirement": "Mandatory ESG disclosure for listed issuers including Scope 1/2 emissions.",
-     "applies_to_dashboard": "Disclosure format for store-level emissions."},
-    {"jurisdiction": "Singapore", "regulation": "Energy Conservation Act — MEI regime",
-     "requirement": "Large energy users must implement energy management; MEI audits require 10% reduction in 3 years.",
-     "applies_to_dashboard": "Energy efficiency KPIs and audit-trail for Scope 2 reduction claims."},
-    {"jurisdiction": "Singapore", "regulation": "Carbon Pricing Act",
-     "requirement": "Carbon tax on covered facilities above 25 ktCO2e/yr; rising to S$50–80 by 2030.",
-     "applies_to_dashboard": "Scope 1 threshold; internal carbon price baseline."},
-    {"jurisdiction": "Korea", "regulation": "Korea Emissions Trading Scheme (K-ETS)",
-     "requirement": "Mandatory cap-and-trade for entities above 125 ktCO2e/yr.",
-     "applies_to_dashboard": "Absolute Scope 1+2 reductions translate to carbon cost exposure."},
-    {"jurisdiction": "Korea", "regulation": "Korea Sustainability Disclosure Standards (KSDS)",
-     "requirement": "Aligned with IFRS S1/S2 from 2026 for large listed companies.",
-     "applies_to_dashboard": "Value-chain emissions disclosure including Cat 2 and 4/9."},
-    {"jurisdiction": "China", "regulation": "National ETS (China Carbon Market)",
-     "requirement": "Mandatory ETS for covered sectors; indirect exposure via grid emissions.",
-     "applies_to_dashboard": "Scope 2 market-based reporting relevance."},
-    {"jurisdiction": "China", "regulation": "China Sustainability Disclosure Standards",
-     "requirement": "Aligned with IFRS S1/S2 from 2026 for listed companies.",
-     "applies_to_dashboard": "Category 2 and downstream leased asset reporting format."},
-    {"jurisdiction": "Global", "regulation": "IFRS S1 / S2 (ISSB)",
-     "requirement": "International baseline for sustainability and climate disclosure.",
-     "applies_to_dashboard": "Overarching framework for all reported metrics."},
+    {"jurisdiction": "EU", "regulation": "Corporate Sustainability Reporting Directive (CSRD)", "requirement": "Mandatory sustainability reporting (ESRS E1) for large EU-operating companies.", "applies_to_dashboard": "Sets disclosure standard for Scope 1/2/3 including capital goods."},
+    {"jurisdiction": "EU", "regulation": "EU Ecodesign for Sustainable Products Regulation (ESPR)", "requirement": "Digital Product Passport from 2027; durability, repairability, recycled content disclosures.", "applies_to_dashboard": "Data requirements for material passports on fixtures and packaging."},
+    {"jurisdiction": "EU", "regulation": "EU Corporate Sustainability Due Diligence Directive (CSDDD)", "requirement": "Mandatory human-rights and environmental due diligence across value chain.", "applies_to_dashboard": "Supplier environmental data embedded in Category 2 and 4/9."},
+    {"jurisdiction": "EU", "regulation": "EU Taxonomy for Sustainable Activities", "requirement": "Classification of economic activities as environmentally sustainable; capex alignment disclosure.", "applies_to_dashboard": "Capex classification for fit-out and renewable electricity investments."},
+    {"jurisdiction": "Hong Kong", "regulation": "Building Energy Efficiency Ordinance (Cap. 610)", "requirement": "Prescribed buildings must undergo energy audits every 10 years; BEAM Plus for new buildings.", "applies_to_dashboard": "Energy performance data for landlord-controlled stores; Scope 2."},
+    {"jurisdiction": "Hong Kong", "regulation": "HKEX ESG Reporting Code (Appendix C2)", "requirement": "Mandatory ESG disclosure for listed issuers including Scope 1/2 emissions.", "applies_to_dashboard": "Disclosure format for store-level emissions."},
+    {"jurisdiction": "Singapore", "regulation": "Energy Conservation Act — MEI regime", "requirement": "Large energy users must implement energy management; MEI audits require 10% reduction in 3 years.", "applies_to_dashboard": "Energy efficiency KPIs and audit-trail for Scope 2 reduction claims."},
+    {"jurisdiction": "Singapore", "regulation": "Carbon Pricing Act", "requirement": "Carbon tax on covered facilities above 25 ktCO2e/yr; rising to S$50–80 by 2030.", "applies_to_dashboard": "Scope 1 threshold; internal carbon price baseline."},
+    {"jurisdiction": "Korea", "regulation": "Korea Emissions Trading Scheme (K-ETS)", "requirement": "Mandatory cap-and-trade for entities above 125 ktCO2e/yr.", "applies_to_dashboard": "Absolute Scope 1+2 reductions translate to carbon cost exposure."},
+    {"jurisdiction": "Korea", "regulation": "Korea Sustainability Disclosure Standards (KSDS)", "requirement": "Aligned with IFRS S1/S2 from 2026 for large listed companies.", "applies_to_dashboard": "Value-chain emissions disclosure including Cat 2 and 4/9."},
+    {"jurisdiction": "China", "regulation": "National ETS (China Carbon Market)", "requirement": "Mandatory ETS for covered sectors; indirect exposure via grid emissions.", "applies_to_dashboard": "Scope 2 market-based reporting relevance."},
+    {"jurisdiction": "China", "regulation": "China Sustainability Disclosure Standards", "requirement": "Aligned with IFRS S1/S2 from 2026 for listed companies.", "applies_to_dashboard": "Category 2 and downstream leased asset reporting format."},
+    {"jurisdiction": "Global", "regulation": "IFRS S1 / S2 (ISSB)", "requirement": "International baseline for sustainability and climate disclosure.", "applies_to_dashboard": "Overarching framework for all reported metrics."},
 ]
 
-# ============================================================
-# Physical mass inputs (Sprint 1 circularity)
-# ============================================================
 FIXTURE_MASS_KG = {
     "Millwork & joinery": 4500,
     "Loose furniture": 1800,
@@ -565,7 +324,4 @@ FIXTURE_MASS_KG = {
 VM_MASS_KG_PER_STORE_YR = 350
 PACKAGING_MASS_KG_PER_STORE_YR = 1200
 
-# ============================================================
-# Version marker — presence confirms Sprint 1 constants landed.
-# ============================================================
-CONSTANTS_VERSION = "sprint1-archetypes-intensity-circularity-5axis"
+CONSTANTS_VERSION = "sprint1-v2-archetypes-intensity-circularity-5axis"
