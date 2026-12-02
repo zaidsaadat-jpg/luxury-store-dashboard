@@ -20,12 +20,12 @@ STORE_MIX = {
 
 STORE_COUNTS = {m: sum(STORE_MIX[m].values()) for m in MARKETS}
 
-# --- MISSING CONSTANTS ADDED HERE ---
-total_stores = sum(STORE_COUNTS.values())
-if total_stores > 0:
-    AVG_GIA_M2 = sum(STORE_MIX[m][arch] * STORE_ARCHETYPES[arch]["avg_gia"] for m in MARKETS for arch in STORE_ARCHETYPES) / total_stores
-    ENERGY_INTENSITY = sum(STORE_MIX[m][arch] * STORE_ARCHETYPES[arch]["energy_intensity"] for m in MARKETS for arch in STORE_ARCHETYPES) / total_stores
-    FITOUT_INTENSITY = sum(STORE_MIX[m][arch] * STORE_ARCHETYPES[arch]["fitout_intensity"] for m in MARKETS for arch in STORE_ARCHETYPES) / total_stores
+# --- CALCULATED WEIGHTED AVERAGES FOR GLOBAL USE ---
+total_stores_global = sum(STORE_COUNTS.values())
+if total_stores_global > 0:
+    AVG_GIA_M2 = sum(STORE_MIX[m][arch] * STORE_ARCHETYPES[arch]["avg_gia"] for m in MARKETS for arch in STORE_ARCHETYPES) / total_stores_global
+    ENERGY_INTENSITY = sum(STORE_MIX[m][arch] * STORE_ARCHETYPES[arch]["energy_intensity"] for m in MARKETS for arch in STORE_ARCHETYPES) / total_stores_global
+    FITOUT_INTENSITY = sum(STORE_MIX[m][arch] * STORE_ARCHETYPES[arch]["fitout_intensity"] for m in MARKETS for arch in STORE_ARCHETYPES) / total_stores_global
 else:
     AVG_GIA_M2 = 0.0
     ENERGY_INTENSITY = 0.0
@@ -347,4 +347,4 @@ FIXTURE_MASS_KG = {
 VM_MASS_KG_PER_STORE_YR = 350
 PACKAGING_MASS_KG_PER_STORE_YR = 1200
 
-CONSTANTS_VERSION = "sprint1-v2-archetypes-intensity-circularity-5axis-fixed"
+CONSTANTS_VERSION = "sprint1-v3-cleaned-no-trailing-spaces"
