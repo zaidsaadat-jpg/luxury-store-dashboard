@@ -30,7 +30,6 @@ else:
     AVG_GIA_M2 = 0.0
     ENERGY_INTENSITY = 0.0
     FITOUT_INTENSITY = 0.0
-# ------------------------------------
 
 GRID_FACTORS = {"Hong Kong": 0.79, "Singapore": 0.50, "Korea": 0.52, "China": 0.53}
 REFRIGERANT_KG_PER_STORE = 2.5
