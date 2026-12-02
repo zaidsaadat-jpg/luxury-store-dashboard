@@ -5,8 +5,6 @@ ALL VALUES ARE TIER 3 ESTIMATES FROM PUBLIC BENCHMARKS.
 
 MARKETS = ["Hong Kong", "Singapore", "Korea", "China"]
 
-# --- STORE ARCHETYPES & MIX ---
-# Note: Cleaned up trailing spaces in keys for consistency
 STORE_ARCHETYPES = {
     "Flagship": {"avg_gia": 1350, "energy_intensity": 280, "fitout_intensity": 850},
     "Mall boutique": {"avg_gia": 450, "energy_intensity": 260, "fitout_intensity": 750},
@@ -22,43 +20,19 @@ STORE_MIX = {
 
 STORE_COUNTS = {m: sum(STORE_MIX[m].values()) for m in MARKETS}
 
-# --- CALCULATED WEIGHTED AVERAGES FOR GLOBAL USE IN calc.py ---
-# These were missing in the original code, causing ImportError
+# --- MISSING CONSTANTS ADDED HERE ---
 total_stores = sum(STORE_COUNTS.values())
-
 if total_stores > 0:
-    # Weighted Average GIA (m²)
-    avg_gia_sum = sum(
-        STORE_MIX[m][arch] * STORE_ARCHETYPES[arch]["avg_gia"]
-        for m in MARKETS 
-        for arch in STORE_ARCHETYPES
-    )
-    AVG_GIA_M2 = avg_gia_sum / total_stores
-    
-    # Weighted Average Energy Intensity (kWh/m²/yr)
-    energy_int_sum = sum(
-        STORE_MIX[m][arch] * STORE_ARCHETYPES[arch]["energy_intensity"]
-        for m in MARKETS 
-        for arch in STORE_ARCHETYPES
-    )
-    ENERGY_INTENSITY = energy_int_sum / total_stores
-    
-    # Weighted Average Fitout Intensity (kg CO2e/m²)
-    fitout_int_sum = sum(
-        STORE_MIX[m][arch] * STORE_ARCHETYPES[arch]["fitout_intensity"]
-        for m in MARKETS 
-        for arch in STORE_ARCHETYPES
-    )
-    FITOUT_INTENSITY = fitout_int_sum / total_stores
+    AVG_GIA_M2 = sum(STORE_MIX[m][arch] * STORE_ARCHETYPES[arch]["avg_gia"] for m in MARKETS for arch in STORE_ARCHETYPES) / total_stores
+    ENERGY_INTENSITY = sum(STORE_MIX[m][arch] * STORE_ARCHETYPES[arch]["energy_intensity"] for m in MARKETS for arch in STORE_ARCHETYPES) / total_stores
+    FITOUT_INTENSITY = sum(STORE_MIX[m][arch] * STORE_ARCHETYPES[arch]["fitout_intensity"] for m in MARKETS for arch in STORE_ARCHETYPES) / total_stores
 else:
     AVG_GIA_M2 = 0.0
     ENERGY_INTENSITY = 0.0
     FITOUT_INTENSITY = 0.0
+# ------------------------------------
 
-# --- GRID FACTORS ---
 GRID_FACTORS = {"Hong Kong": 0.79, "Singapore": 0.50, "Korea": 0.52, "China": 0.53}
-
-# --- OTHER CONSTANTS ---
 REFRIGERANT_KG_PER_STORE = 2.5
 REFRIGERANT_GWP = 1430
 RENOVATION_CYCLE = 5
@@ -374,4 +348,4 @@ FIXTURE_MASS_KG = {
 VM_MASS_KG_PER_STORE_YR = 350
 PACKAGING_MASS_KG_PER_STORE_YR = 1200
 
-CONSTANTS_VERSION = "sprint1-v2-archetypes-intensity-circularity-5axis-fixed-imports"
+CONSTANTS_VERSION = "sprint1-v2-archetypes-intensity-circularity-5axis-fixed"
