@@ -120,8 +120,6 @@ def cumulative_avoided(countries):
     base = emissions[BASELINE_YEAR]
     return sum(base - emissions[y] for y in emissions.keys())
 
-# --- NEW FUNCTIONS REQUIRED BY app.py ---
-
 def calc_intensity_metrics(countries=None, archetypes=None):
     countries = countries or MARKETS
     archetypes = archetypes or list(STORE_ARCHETYPES.keys())
@@ -151,7 +149,7 @@ def calc_intensity_metrics(countries=None, archetypes=None):
         "kgco2e_per_store_scope12": (total_s1_s2 * 1000.0 / total_stores) if total_stores else 0.0,
     }
 
-def calc_circularity_metrics(countries=None, archetypes=None):
+def calc_circularity_metrics(countries=None, archetypes=None, scenario_mult=1.0):
     countries = countries or MARKETS
     archetypes = archetypes or list(STORE_ARCHETYPES.keys())
     
@@ -190,9 +188,12 @@ def calc_circularity_metrics(countries=None, archetypes=None):
     material_circularity_rate_pct = (avg_dfd + avg_fixture_reuse + avg_recycled_content) / 3.0 * 100.0
     asset_retention_rate_pct = (avg_fixture_reuse + avg_vm_reuse) / 2.0 * 100.0
     
-    diversion_tonnes = total_material_tonnes * DIVERSION_RATE
-    landfill_tonnes = total_material_tonnes * (1.0 - DIVERSION_RATE)
-    diversion_rate_pct = DIVERSION_RATE * 100.0
+    # Scale diversion by scenario multiplier to show linkage to carbon impact
+    scenario_diversion_rate = min(1.0, DIVERSION_RATE * scenario_mult)
+    
+    diversion_tonnes = total_material_tonnes * scenario_diversion_rate
+    landfill_tonnes = total_material_tonnes * (1.0 - scenario_diversion_rate)
+    diversion_rate_pct = scenario_diversion_rate * 100.0
     
     return {
         "material_circularity_rate_pct": material_circularity_rate_pct,
