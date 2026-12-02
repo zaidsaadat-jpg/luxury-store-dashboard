@@ -467,7 +467,7 @@ st.divider()
 PAGES = [
     "Overview", "Circularity", "LCA Index", "Circular fit-out redesign", "VM & seasonal reuse",
     "Energy & refrigerants", "Waste & packaging", "Logistics optimization",
-    "Regulations", "Data Inputs", "Data Quality", "Method",
+    "Regulations", "Data Inputs", "Method",
 ]
 
 if "current_page" not in st.session_state:
@@ -633,15 +633,6 @@ def render_exec_summary():
             st.markdown(f"- **LCA stages**: {len(M['lca_stages'])}")
             st.markdown(f"- **Country weight rows**: {len(M['country_weights'])}")
 
-        elif active == "Data Quality":
-            st.markdown(
-                '<div class="exec-summary">'
-                '<b>Current data tier:</b> Tier 3 (modeled)<br>'
-                '<b>Categories tracked:</b> 7<br>'
-                '<b>Markets covered:</b> 4'
-                '</div>',
-                unsafe_allow_html=True,
-            )
         else:
             st.caption("Method tab documents boundary rules and methodology.")
 
@@ -1427,30 +1418,6 @@ elif active == "Data Inputs":
         st.success("Model updated. All pages reflect new values on next rerun.")
         st.rerun()
 
-elif active == "Data Quality":
-    st.subheader("Data-quality heat map")
-    st.caption("Every cell is Tier 3 (modeled). Use this to sequence data collection.")
-    
-    quality = pd.DataFrame(
-        {
-            "Hong Kong": ["Tier 3"] * 6 + ["Not included"],
-            "Singapore": ["Tier 3"] * 6 + ["Not included"],
-            "Korea":     ["Tier 3"] * 6 + ["Not included"],
-            "China":     ["Tier 3"] * 4 + ["Tier 3 (partial)"] + ["Tier 3"] + ["Not included"],
-        },
-        index=[
-            "Store electricity", "Refrigerants", "Fit-out embodied carbon",
-            "Seasonal builds / VM", "Waste", "Category 12 packaging EoL",
-            "Landlord-supplied energy",
-        ],
-    )
-    st.dataframe(quality, use_container_width=True)
-    st.markdown(
-        "- **Tier 1** — Physical, project-specific\n"
-        "- **Tier 2** — Spend-based with physical overlays\n"
-        "- **Tier 3** — Typology/benchmark modeled estimate"
-    )
-
 elif active == "Method":
     st.subheader("About this draft")
     st.markdown(f"""
@@ -1494,7 +1461,68 @@ included in this dashboard's totals.
             f"{spec['energy_intensity']} kWh/m²/yr · "
             f"{spec['fitout_intensity']} kgCO₂e/m² fit-out"
         )
+    st.divider()
+    st.markdown("### Data Quality & Limitations")
+    st.caption(
+        "This dashboard is currently built on Tier 3 (modeled) estimates. "
+        "The matrix below shows the current maturity per data category and market, "
+        "and the roadmap identifies the highest-leverage moves to reach Tier 1."
+    )
 
+    quality = pd.DataFrame(
+        {
+            "Hong Kong": ["Tier 3"] * 6 + ["Not included"],
+            "Singapore": ["Tier 3"] * 6 + ["Not included"],
+            "Korea":     ["Tier 3"] * 6 + ["Not included"],
+            "China":     ["Tier 3"] * 4 + ["Tier 3 (partial)"] + ["Tier 3"] + ["Not included"],
+        },
+        index=[
+            "Store electricity", "Refrigerants", "Fit-out embodied carbon",
+            "Seasonal builds / VM", "Waste", "Category 12 packaging EoL",
+            "Landlord-supplied energy",
+        ],
+    )
+    st.dataframe(quality, use_container_width=True)
+
+    st.markdown(
+        "- **Tier 1** — Physical, project-specific measurement (e.g., utility invoices, supplier EPDs, waste manifests).\n"
+        "- **Tier 2** — Spend-based with physical overlays (e.g., financial data × sector emission factors).\n"
+        "- **Tier 3** — Typology/benchmark modeled estimate (current state of this dashboard)."
+    )
+
+    st.markdown("#### 🎯 Roadmap to Tier 1 — Priority actions")
+    roadmap = pd.DataFrame({
+        "Data category": [
+            "Store electricity",
+            "Refrigerants",
+            "Fit-out embodied carbon",
+            "Seasonal builds / VM",
+            "Waste",
+            "Category 12 packaging EoL",
+            "Landlord-supplied energy",
+        ],
+        "Current tier": ["Tier 3"] * 7,
+        "Target tier (12 months)": ["Tier 1", "Tier 1", "Tier 2", "Tier 2", "Tier 1", "Tier 2", "Tier 2"],
+        "Action required": [
+            "Collect monthly utility invoices for all 4 markets; install sub-meters in flagship stores.",
+            "Obtain annual refrigerant top-up logs from HVAC service contractors.",
+            "Request supplier-specific EPDs from top 5 fit-out contractors by spend.",
+            "Track VM procurement mass via procurement system; tag by material type.",
+            "Install segregated waste bins and collect monthly weight tickets from waste haulers.",
+            "Partner with packaging suppliers for end-of-life treatment data (recycled vs landfill).",
+            "Negotiate data-sharing clauses in landlord leases; request building-level energy data.",
+        ],
+    })
+    st.dataframe(roadmap, use_container_width=True, hide_index=True)
+
+    st.markdown("#### ⚠️ Assurance & Limitations")
+    st.info(
+        "**This dashboard is not assurance-ready.** All figures are Tier 3 modeled estimates "
+        "derived from public benchmarks and typologies. Before external disclosure (e.g., CSRD, "
+        "IFRS S2, HKEX ESG Code), data must be upgraded to Tier 1/2 and verified by a third-party "
+        "assuror. Use this tool for internal scenario planning and prioritization only."
+    )
+    
 st.caption(
     "Built with Streamlit + Plotly. Free stack, public repo. "
     "All figures modeled — replace before external use."
