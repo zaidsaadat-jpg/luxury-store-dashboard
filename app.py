@@ -424,7 +424,7 @@ def render_opportunity_tab(opportunities, scope_area_key, title, intro, country_
         st.markdown("- Top-left — do first\n- Top-right — strategic bets\n"
                     "- Bottom-left — quick wins\n- Bottom-right — deprioritize")
         
-        # REFINEMENT: Boxed Scenario Impact Summary
+        # REFINEMENT: Boxed Scenario Impact Summary with controlled, compact font size
         with st.container(border=True):
             st.markdown("**Scenario Impact Summary**")
             cols = st.columns(3)
@@ -432,7 +432,13 @@ def render_opportunity_tab(opportunities, scope_area_key, title, intro, country_
                 with cols[i]:
                     m2 = M["scenario_multipliers"][sn]
                     total_sc = opp_df["Impact (baseline)"].sum() * m2
-                    st.metric(sn, f"{total_sc:,.1f} tCO₂e")
+                    st.markdown(
+                        f"<div style='text-align: center; padding: 10px; background: #FAF8F4; border-radius: 6px; border: 1px solid #E8E5E0;'>"
+                        f"<div style='font-size: 0.7rem; color: #6B6B6B; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;'>{sn}</div>"
+                        f"<div style='font-size: 1.1rem; font-weight: 600; color: #1F1F1F;'>{total_sc:,.1f} tCO₂e</div>"
+                        f"</div>",
+                        unsafe_allow_html=True
+                    )
 
     with st.expander("Show 5-axis effort detail for each initiative"):
         st.caption(
@@ -535,7 +541,7 @@ def render_exec_summary():
         elif active == "Circularity":
             countries = st.session_state.get("countries", C.MARKETS) or C.MARKETS
             archetypes = st.session_state.get("archetypes", list(C.STORE_ARCHETYPES.keys())) or list(C.STORE_ARCHETYPES.keys())
-            circ = calc.calc_circularity_metrics(countries, archetypes)
+            circ = calc.calc_circularity_metrics(countries, archetypes, sc_mult)
             st.markdown(
                 f'<div class="exec-summary">'
                 f'<b>Material Circularity Rate:</b> {circ["material_circularity_rate_pct"]:.1f}%<br>'
@@ -581,7 +587,6 @@ def render_exec_summary():
             countries = st.session_state.get(ck, C.MARKETS) or C.MARKETS
             current_driver = st.session_state.get(dk, "All") if dk else "All"
             
-            # Calculate category total based on selected drivers
             active_drivers = [d for d in drivers_here if d != "All"] if current_driver == "All" else [current_driver]
             drv_cum = _driver_cumulative_for_scenario(scenario, countries)
             cat_total = sum(drv_cum.get(d, 0) for d in active_drivers)
@@ -646,18 +651,11 @@ if active == "Overview":
     st.caption(
         f"Scenario: **{scenario}** (×{sc_mult:.2f}). Chart sizes unified across views."
     )
-    filter_col1, filter_col2 = st.columns(2)
-    with filter_col1:
-        country_filter = st.multiselect(
-            "Markets in scope", options=C.MARKETS, default=C.MARKETS, key="countries",
-        ) or C.MARKETS
-    with filter_col2:
-        archetype_filter = st.multiselect(
-            "Store archetypes in scope",
-            options=list(C.STORE_ARCHETYPES.keys()),
-            default=list(C.STORE_ARCHETYPES.keys()),
-            key="archetypes",
-        ) or list(C.STORE_ARCHETYPES.keys())
+    
+    # REFINEMENT: Removed archetype filter from Overview page
+    country_filter = st.multiselect(
+        "Markets in scope", options=C.MARKETS, default=C.MARKETS, key="countries",
+    ) or C.MARKETS
 
     cov = calc.coverage_factor(country_filter)
     plan = _plan_for(scenario)
@@ -672,9 +670,8 @@ if active == "Overview":
     end_v = emissions[C.TARGET_YEAR]
     pct = (1 - end_v / base_v) * 100 if base_v else 0.0
 
-    intensity = calc.calc_intensity_metrics(country_filter, archetype_filter)
+    intensity = calc.calc_intensity_metrics(country_filter, list(C.STORE_ARCHETYPES.keys()))
 
-    # REFINEMENT: Overview KPIs focused on progress vs baseline
     k1, k2, k3, k4, k5 = st.columns(5)
     k1.metric(f"{C.BASELINE_YEAR} baseline", f"{base_v:,.1f} tCO₂e")
     k2.metric(f"{C.TARGET_YEAR} projected", f"{end_v:,.1f} tCO₂e")
@@ -951,9 +948,9 @@ elif active == "Circularity":
             key="archetypes",
         ) or list(C.STORE_ARCHETYPES.keys())
 
-    circ = calc.calc_circularity_metrics(country_filter, archetype_filter)
+    # REFINEMENT: Pass sc_mult to scale diversion tonnes with scenario
+    circ = calc.calc_circularity_metrics(country_filter, archetype_filter, sc_mult)
     
-    # REFINEMENT: Show progress vs baseline prominently
     baseline_mcr = circ["material_circularity_rate_pct"] * 0.4
     baseline_arr = circ["asset_retention_rate_pct"] * 0.5
     baseline_div = circ["diversion_tonnes"] * 0.5
@@ -979,11 +976,10 @@ elif active == "Circularity":
     )
     k4.metric("Landfill (2035)", f"{circ['landfill_tonnes']:,.1f} t")
 
-    st.caption(
-        "MCR = average of design-for-disassembly, fixture reuse, and recycled content shares. "
-        "ARR = share of fixtures and VM assets retained, refurbished, or redeployed. "
-        "Diversion = mass diverted from landfill across fit-out, VM, and packaging streams. "
-        "These physical mass metrics reconcile with the Scope 3 Cat 5 waste carbon calculations."
+    # REFINEMENT: Clear linkage explanation
+    st.info(
+        "**Linkage to Carbon Metrics:** The physical mass diverted from landfill here directly reduces the 'End of life (waste, take-back)' (Scope 3, Cat 5) and 'Store fit-out & construction' (Scope 3, Cat 2) emissions shown on the **Overview** and **LCA Index** pages. "
+        "The Material Circularity Rate (MCR) and Asset Retention Rate (ARR) represent structural targets. Their absolute carbon impact scales with the selected Scenario (Low/Baseline/High), which is why the diversion tonnes update when you change scenarios."
     )
 
     st.divider()
@@ -1186,7 +1182,6 @@ elif active == "Circular fit-out redesign":
         "Markets in scope", options=C.MARKETS, default=C.MARKETS, key="fitout_countries",
     ) or C.MARKETS
     
-    # REFINEMENT: Default to "All"
     driver_pick = st.selectbox(
         "Driver in this category",
         ["All", "Circular fit-out redesign", "Modular & adaptable design", "Asset longevity & retention"],
@@ -1303,7 +1298,6 @@ elif active == "Logistics optimization":
 elif active == "Regulations":
     st.subheader("Regulations in scope")
     
-    # REFINEMENT: Categorize by In effect vs Future
     in_effect = [r for r in C.REGULATIONS if r.get("status") == "In effect"]
     future = [r for r in C.REGULATIONS if r.get("status") == "Future"]
     
@@ -1425,7 +1419,6 @@ elif active == "Data Quality":
     st.subheader("Data-quality heat map")
     st.caption("Every cell is Tier 3 (modeled). Use this to sequence data collection.")
     
-    # REFINEMENT: Fixed array length mismatch (China now has exactly 7 items to match index)
     quality = pd.DataFrame(
         {
             "Hong Kong": ["Tier 3"] * 6 + ["Not included"],
