@@ -5,6 +5,9 @@ from utils.constants import (
     FITOUT_WASTE_INTENSITY, MIXED_WASTE_EF_T_PER_TONNE, VM_REUSE,
     INITIATIVES, COUNTRY_WEIGHTS, PLAN_TRAJECTORY, MONTHLY_PATTERNS,
     BASELINE_YEAR, TARGET_YEAR, BASELINE_TOTAL_TCO2E,
+    STORE_ARCHETYPES, STORE_MIX, DESIGN_FOR_DISASSEMBLY, FIXTURE_REUSE,
+    RECYCLED_CONTENT, DIVERSION_RATE, FIXTURE_MASS_KG,
+    VM_MASS_KG_PER_STORE_YR, PACKAGING_MASS_KG_PER_STORE_YR,
 )
 
 def calc_floor_area():
@@ -100,7 +103,6 @@ def plan_trajectory(countries):
     return out
 
 def monthly_driver_breakdown(year, countries):
-    """Return {driver: [tco2e per month]} — seasonality-weighted."""
     result = {}
     for driver, yearly in INITIATIVES.items():
         if year not in yearly:
@@ -114,8 +116,104 @@ def monthly_driver_breakdown(year, countries):
     return result
 
 def cumulative_avoided(countries):
-    """Sum of (baseline - emissions[y]) across all years — the integrated
-    area between the baseline line and the projected trajectory."""
     emissions = scaled_annual_emissions(countries)
     base = emissions[BASELINE_YEAR]
     return sum(base - emissions[y] for y in emissions.keys())
+
+# --- NEW FUNCTIONS REQUIRED BY app.py ---
+
+def calc_intensity_metrics(countries=None, archetypes=None):
+    countries = countries or MARKETS
+    archetypes = archetypes or list(STORE_ARCHETYPES.keys())
+    
+    total_stores = 0
+    total_m2 = 0.0
+    total_scope1 = 0.0
+    total_scope2 = 0.0
+    
+    for m in countries:
+        for a in archetypes:
+            n = STORE_MIX.get(m, {}).get(a, 0)
+            if n > 0:
+                total_stores += n
+                m2 = n * STORE_ARCHETYPES[a]["avg_gia"]
+                total_m2 += m2
+                total_scope1 += (n * REFRIGERANT_KG_PER_STORE * REFRIGERANT_GWP) / 1000.0
+                e_kwh = m2 * STORE_ARCHETYPES[a]["energy_intensity"]
+                total_scope2 += (e_kwh * GRID_FACTORS[m]) / 1000.0
+                
+    total_s1_s2 = total_scope1 + total_scope2
+    
+    return {
+        "total_stores": total_stores,
+        "total_m2": total_m2,
+        "kgco2e_per_m2_scope12": (total_s1_s2 * 1000.0 / total_m2) if total_m2 else 0.0,
+        "kgco2e_per_store_scope12": (total_s1_s2 * 1000.0 / total_stores) if total_stores else 0.0,
+    }
+
+def calc_circularity_metrics(countries=None, archetypes=None):
+    countries = countries or MARKETS
+    archetypes = archetypes or list(STORE_ARCHETYPES.keys())
+    
+    total_stores = 0
+    fixture_mass_tonnes = 0.0
+    vm_mass_tonnes = 0.0
+    packaging_mass_tonnes = 0.0
+    
+    avg_dfd = 0.0
+    avg_fixture_reuse = 0.0
+    avg_recycled_content = 0.0
+    avg_vm_reuse = 0.0
+    
+    for m in countries:
+        for a in archetypes:
+            n = STORE_MIX.get(m, {}).get(a, 0)
+            if n > 0:
+                total_stores += n
+                fixture_mass_tonnes += n * (sum(FIXTURE_MASS_KG.values()) / 1000.0)
+                vm_mass_tonnes += n * (VM_MASS_KG_PER_STORE_YR / 1000.0)
+                packaging_mass_tonnes += n * (PACKAGING_MASS_KG_PER_STORE_YR / 1000.0)
+                
+                avg_dfd += n * DESIGN_FOR_DISASSEMBLY.get(m, 0.0)
+                avg_fixture_reuse += n * FIXTURE_REUSE.get(m, 0.0)
+                avg_recycled_content += n * RECYCLED_CONTENT.get(m, 0.0)
+                avg_vm_reuse += n * VM_REUSE.get(m, 0.0)
+                
+    if total_stores > 0:
+        avg_dfd /= total_stores
+        avg_fixture_reuse /= total_stores
+        avg_recycled_content /= total_stores
+        avg_vm_reuse /= total_stores
+        
+    total_material_tonnes = fixture_mass_tonnes + vm_mass_tonnes + packaging_mass_tonnes
+    
+    material_circularity_rate_pct = (avg_dfd + avg_fixture_reuse + avg_recycled_content) / 3.0 * 100.0
+    asset_retention_rate_pct = (avg_fixture_reuse + avg_vm_reuse) / 2.0 * 100.0
+    
+    diversion_tonnes = total_material_tonnes * DIVERSION_RATE
+    landfill_tonnes = total_material_tonnes * (1.0 - DIVERSION_RATE)
+    diversion_rate_pct = DIVERSION_RATE * 100.0
+    
+    return {
+        "material_circularity_rate_pct": material_circularity_rate_pct,
+        "asset_retention_rate_pct": asset_retention_rate_pct,
+        "diversion_tonnes": diversion_tonnes,
+        "landfill_tonnes": landfill_tonnes,
+        "fixture_mass_tonnes": fixture_mass_tonnes,
+        "vm_mass_tonnes": vm_mass_tonnes,
+        "packaging_mass_tonnes": packaging_mass_tonnes,
+        "diversion_rate_pct": diversion_rate_pct,
+        "total_material_tonnes": total_material_tonnes,
+    }
+
+def effort_axes_dict(effort_tuple):
+    return {
+        "Capital cost": effort_tuple[0],
+        "Operational disruption": effort_tuple[1],
+        "Supplier readiness": effort_tuple[2],
+        "Brand risk": effort_tuple[3],
+        "Regulatory pressure": effort_tuple[4],
+    }
+
+def effort_composite(effort_tuple):
+    return sum(effort_tuple) / len(effort_tuple)
