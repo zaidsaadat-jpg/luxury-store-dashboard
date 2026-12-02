@@ -48,7 +48,6 @@ def _build_result(driver, amount, norm, countries):
     return result
 
 def drill_down(year, driver, countries=None):
-    """Single-year breakdown, scaled to selected markets."""
     if countries is None:
         countries = MARKETS
     if driver not in DRIVER_STRUCTURE:
@@ -58,7 +57,6 @@ def drill_down(year, driver, countries=None):
     return _build_result(driver, amount, norm, countries)
 
 def cumulative_drill_down(driver, countries=None):
-    """Cumulative 2021-2035 breakdown — matches pie chart slice value."""
     if countries is None:
         countries = MARKETS
     if driver not in DRIVER_STRUCTURE:
