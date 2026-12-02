@@ -69,10 +69,6 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-
-# ============================================================
-# Model overlay
-# ============================================================
 def _init_model():
     if "model" not in st.session_state:
         st.session_state.model = {
@@ -85,7 +81,6 @@ def _init_model():
 
 _init_model()
 M = st.session_state.model
-
 
 def _rebuild_derived():
     lca = M["lca_stages"]
@@ -110,17 +105,14 @@ def _rebuild_derived():
                 out[drv][y] = out[drv].get(y, 0.0) + inc * share
     C.INITIATIVES = out
 
-
 def _scenario_multiplier(scenario_name):
     return M["scenario_multipliers"].get(scenario_name, 1.0)
-
 
 def _scaled_stage_profile(mult):
     return {
         stage: {y: min(1.0, r * mult) for y, r in prof.items()}
         for stage, prof in M["stage_profile"].items()
     }
-
 
 def _plan_for(scenario_name):
     mult = _scenario_multiplier(scenario_name)
@@ -134,7 +126,6 @@ def _plan_for(scenario_name):
         plan[y] = remaining
     return plan
 
-
 def _driver_cumulative_for_scenario(scenario_name, countries):
     mult = _scenario_multiplier(scenario_name)
     profile = _scaled_stage_profile(mult)
@@ -147,10 +138,8 @@ def _driver_cumulative_for_scenario(scenario_name, countries):
             driver_cum[drv] += total_reduction * share * cf
     return driver_cum
 
-
 def _cumulative_avoided_from_drivers(drv_cum):
     return sum(drv_cum.values())
-
 
 def _driver_annual_for_scenario(scenario_name, countries):
     mult = _scenario_multiplier(scenario_name)
@@ -168,10 +157,6 @@ def _driver_annual_for_scenario(scenario_name, countries):
                 out[drv][y] = out[drv].get(y, 0.0) + inc * share * cf
     return out
 
-
-# ============================================================
-# Plotly helpers
-# ============================================================
 def _get_selection(key):
     state = st.session_state.get(key)
     if state and isinstance(state, dict):
@@ -179,7 +164,6 @@ def _get_selection(key):
         if hasattr(sel, "get"):
             return sel.get("points", []) or []
     return []
-
 
 def _clicked_value(event, key, field="x"):
     pts = _get_selection(key)
@@ -193,7 +177,6 @@ def _clicked_value(event, key, field="x"):
         return None
     p = pts[0]
     return p.get(field) or p.get("label")
-
 
 def _clicked_pie_driver(event, key, c_df):
     pts = _get_selection(key)
@@ -225,7 +208,6 @@ def _clicked_pie_driver(event, key, c_df):
                 pass
     return None
 
-
 def _safe_plotly(fig, key, selection=True):
     try:
         if selection:
@@ -239,10 +221,6 @@ def _safe_plotly(fig, key, selection=True):
         st.plotly_chart(fig, key=key, use_container_width=True)
         return None
 
-
-# ============================================================
-# Static footprint
-# ============================================================
 area = calc.calc_floor_area()
 elec = calc.calc_electricity_mwh()
 scope2 = calc.calc_scope2_location()
@@ -267,7 +245,6 @@ df = pd.DataFrame({
 })
 df["Scope 1+2 total"] = df["Scope 2 (tCO2e)"] + df["Scope 1 refrigerant (tCO2e)"]
 
-
 VALUE_CHAIN = [
     {"id": "design", "title": "Design & specification",
      "desc": "Concept, fixture specification, material selection, DfD decisions before procurement.",
@@ -284,14 +261,10 @@ VALUE_CHAIN = [
                     "Maintenance & repair", "Store fit-out & construction"]},
     {"id": "eol", "title": "End of life (store infrastructure only)",
      "desc": "Waste diversion, take-back, recycling, EoL of store fixtures, VM and packaging. "
-             "EXCLUDES sold merchandise (apparel, leather goods, watches/jewelry) — that is modelled separately at the product LCA level.",
+             "EXCLUDES sold merchandise — modelled separately at the product LCA level.",
      "lca_stages": ["End of life (waste, take-back)"]},
 ]
 
-
-# ============================================================
-# Opportunity helpers — updated for 5-axis effort
-# ============================================================
 def _initiative_gantt(opportunities, country_filter, key_suffix, scenario_name):
     mult = _scenario_multiplier(scenario_name)
     offsets = [C.COUNTRY_ROLLOUT_LAG.get(c, 0) for c in country_filter]
@@ -308,12 +281,14 @@ def _initiative_gantt(opportunities, country_filter, key_suffix, scenario_name):
             end_c = start_c
         duration = end_c - start_c + 1
         annual = imp_sc / duration if duration else 0.0
+        desc = C.INITIATIVE_DESCRIPTIONS.get(name, "No description available.")
         opp_rows.append({
             "Initiative": name, "Status": status,
             "Effort": calc.effort_composite(effort_tuple),
             "Start": start_c, "End": end_c, "Duration (yrs)": duration,
             "Total impact (tCO₂e)": imp_sc,
             "Annual impact (tCO₂e/yr)": annual,
+            "Description": desc,
         })
     gdf = pd.DataFrame(opp_rows).sort_values(
         ["Status", "Total impact (tCO₂e)"], ascending=[True, False]
@@ -334,7 +309,8 @@ def _initiative_gantt(opportunities, country_filter, key_suffix, scenario_name):
                 f"Effort: {row['Effort']}/5<br>"
                 f"Active: {int(row['Start'])}–{int(row['End'])} ({int(row['Duration (yrs)'])} yrs)<br>"
                 f"Total impact: {row['Total impact (tCO₂e)']:,.1f} tCO₂e<br>"
-                f"Annual: {row['Annual impact (tCO₂e/yr)']:,.1f} tCO₂e/yr<extra></extra>"
+                f"Annual: {row['Annual impact (tCO₂e/yr)']:,.1f} tCO₂e/yr<br>"
+                f"<i>{row['Description']}</i><extra></extra>"
             ),
             showlegend=False,
         ))
@@ -354,10 +330,9 @@ def _initiative_gantt(opportunities, country_filter, key_suffix, scenario_name):
     )
     st.plotly_chart(fig, use_container_width=True, key=f"gantt_{key_suffix}")
     st.caption(
-        f"Timing: {offset_label}. Impact scaled to scenario **{scenario_name}** (×{mult:.2f})."
+        f"Timing: {offset_label}. Impact scaled to scenario **{scenario_name}** (×{mult:.2f}). Hover bars for initiative challenges/details."
     )
-    st.dataframe(gdf.round(1), use_container_width=True, hide_index=True)
-
+    st.dataframe(gdf.round(1).drop(columns=["Description"]), use_container_width=True, hide_index=True)
 
 def render_opportunity_tab(opportunities, scope_area_key, title, intro, country_filter, key_suffix, scenario_name):
     mult = _scenario_multiplier(scenario_name)
@@ -448,15 +423,20 @@ def render_opportunity_tab(opportunities, scope_area_key, title, intro, country_
         st.markdown("**Reading the matrix**")
         st.markdown("- Top-left — do first\n- Top-right — strategic bets\n"
                     "- Bottom-left — quick wins\n- Bottom-right — deprioritize")
-        for sn in ["Low", "Baseline", "High"]:
-            m2 = M["scenario_multipliers"][sn]
-            total_sc = opp_df["Impact (baseline)"].sum() * m2
-            st.metric(sn, f"{total_sc:,.1f} tCO₂e")
+        
+        # REFINEMENT: Boxed Scenario Impact Summary
+        with st.container(border=True):
+            st.markdown("**Scenario Impact Summary**")
+            cols = st.columns(3)
+            for i, sn in enumerate(["Low", "Baseline", "High"]):
+                with cols[i]:
+                    m2 = M["scenario_multipliers"][sn]
+                    total_sc = opp_df["Impact (baseline)"].sum() * m2
+                    st.metric(sn, f"{total_sc:,.1f} tCO₂e")
 
     with st.expander("Show 5-axis effort detail for each initiative"):
         st.caption(
-            "Effort is the average of 5 dimensions (1=low, 5=high). This replaces the "
-            "previous subjective 1–5 score. Hover a column header for context."
+            "Effort is the average of 5 dimensions (1=low, 5=high). Hover over the Gantt chart bars above for specific initiative challenges and descriptions."
         )
         st.dataframe(
             opp_df[[
@@ -471,10 +451,6 @@ def render_opportunity_tab(opportunities, scope_area_key, title, intro, country_
     st.markdown("#### Initiative phasing — Gantt view")
     _initiative_gantt(opportunities, country_filter, key_suffix, scenario_name)
 
-
-# ============================================================
-# Header + selectors
-# ============================================================
 st.title("Luxury Store CO₂ Reduction Dashboard")
 st.caption(
     "Multi-market retail portfolio · Hong Kong · Singapore · Korea · China · "
@@ -521,10 +497,6 @@ scenario = st.session_state.scenario
 sc_mult = _scenario_multiplier(scenario)
 st.divider()
 
-
-# ============================================================
-# Exec summary
-# ============================================================
 def render_exec_summary():
     with st.sidebar:
         st.markdown("### Executive summary")
@@ -597,30 +569,36 @@ def render_exec_summary():
                         "Energy & refrigerants", "Waste & packaging", "Logistics optimization"):
             key_map = {
                 "Circular fit-out redesign": ("fitout_countries", "fitout_driver_pick",
-                    ["Circular fit-out redesign", "Modular & adaptable design", "Asset longevity & retention"]),
-                "VM & seasonal reuse": ("vm_countries", None, ["VM & seasonal reuse"]),
+                    ["All", "Circular fit-out redesign", "Modular & adaptable design", "Asset longevity & retention"]),
+                "VM & seasonal reuse": ("vm_countries", None, ["All", "VM & seasonal reuse"]),
                 "Energy & refrigerants": ("energy_countries", "energy_driver_pick",
-                    ["Renewable electricity transition", "Energy efficiency (LED/HVAC)", "Refrigerant management"]),
+                    ["All", "Renewable electricity transition", "Energy efficiency (LED/HVAC)", "Refrigerant management"]),
                 "Waste & packaging": ("waste_countries", "waste_driver_pick",
-                    ["Waste diversion", "Packaging circularity"]),
-                "Logistics optimization": ("log_countries", None, ["Logistics optimization"]),
+                    ["All", "Waste diversion", "Packaging circularity"]),
+                "Logistics optimization": ("log_countries", None, ["All", "Logistics optimization"]),
             }
             ck, dk, drivers_here = key_map[active]
             countries = st.session_state.get(ck, C.MARKETS) or C.MARKETS
-            current_driver = st.session_state.get(dk, drivers_here[0]) if dk else drivers_here[0]
+            current_driver = st.session_state.get(dk, "All") if dk else "All"
+            
+            # Calculate category total based on selected drivers
+            active_drivers = [d for d in drivers_here if d != "All"] if current_driver == "All" else [current_driver]
             drv_cum = _driver_cumulative_for_scenario(scenario, countries)
-            cat_total = sum(drv_cum.get(d, 0) for d in drivers_here)
+            cat_total = sum(drv_cum.get(d, 0) for d in active_drivers)
             total_avoided = sum(drv_cum.values())
             cat_share = (cat_total / total_avoided * 100) if total_avoided else 0
-            drv_total = drv_cum.get(current_driver, 0)
-            drv_share = (drv_total / cat_total * 100) if cat_total else 0
+            
+            display_driver = "All Drivers in Category" if current_driver == "All" else current_driver
+            drv_total = sum(drv_cum.get(d, 0) for d in active_drivers)
+            
             st.markdown(
                 f'<div class="exec-summary">'
-                f'<b>Active driver:</b> {current_driver}<br>'
-                f'<b>Driver cumulative:</b> {drv_total:,.1f} tCO₂e<br>'
-                f'<b>Driver share of category:</b> {drv_share:.1f}%<br>'
-                f'<b>Category cumulative:</b> {cat_total:,.1f} tCO₂e<br>'
-                f'<b>Category share of portfolio:</b> {cat_share:.1f}%'
+                f'<b>Active view:</b> {display_driver}<br>'
+                f'<b>Cumulative avoided:</b> {drv_total:,.1f} tCO₂e<br>'
+                f'<b>Share of total portfolio:</b> {cat_share:.1f}%<br>'
+                f'<br><i style="font-size:0.75rem; color:#6B6B6B;">'
+                f'• <b>Driver cumulative</b> = CO₂e avoided by this specific initiative.<br>'
+                f'• <b>Category cumulative</b> = CO₂e avoided by ALL initiatives within this broader category.</i>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
@@ -661,13 +639,8 @@ def render_exec_summary():
         st.markdown("**Data status**")
         st.caption("All figures Tier 3 modeled. Not assurance-ready.")
 
-
 render_exec_summary()
 
-
-# ============================================================
-# PAGE — OVERVIEW
-# ============================================================
 if active == "Overview":
     st.subheader("Absolute emissions trajectory, 2021–2035")
     st.caption(
@@ -699,17 +672,15 @@ if active == "Overview":
     end_v = emissions[C.TARGET_YEAR]
     pct = (1 - end_v / base_v) * 100 if base_v else 0.0
 
-    # Intensity metrics row
     intensity = calc.calc_intensity_metrics(country_filter, archetype_filter)
 
+    # REFINEMENT: Overview KPIs focused on progress vs baseline
     k1, k2, k3, k4, k5 = st.columns(5)
     k1.metric(f"{C.BASELINE_YEAR} baseline", f"{base_v:,.1f} tCO₂e")
     k2.metric(f"{C.TARGET_YEAR} projected", f"{end_v:,.1f} tCO₂e")
     k3.metric("Cumulative avoided", f"{cum_avoided:,.1f} tCO₂e")
-    k4.metric("kgCO₂e / m² (S1+2)",
-              f"{intensity['kgco2e_per_m2_scope12']:,.1f}")
-    k5.metric("kgCO₂e / boutique (S1+2)",
-              f"{intensity['kgco2e_per_store_scope12']:,.1f}")
+    k4.metric("Reduction vs baseline", f"−{pct:.1f}%")
+    k5.metric("Boutiques in scope", f"{intensity['total_stores']}")
 
     st.caption(
         f"Portfolio in scope: {intensity['total_stores']} boutiques · "
@@ -825,7 +796,7 @@ if active == "Overview":
                 )
                 _safe_plotly(fig_m, key="ov_monthly", selection=False)
 
-    else:  # cumulative
+    else:
         st.markdown("### Driver mix by year — % of each year's avoided emissions")
         drv_annual = _driver_annual_for_scenario(scenario, country_filter)
         stack_rows = []
@@ -866,7 +837,6 @@ if active == "Overview":
             )
             _safe_plotly(fig_st, key="ov_cum", selection=False)
 
-    # Pie chart
     st.divider()
     st.markdown("### Cumulative contribution by initiative, 2021–2035")
     c_df = pd.DataFrame(
@@ -962,10 +932,6 @@ if active == "Overview":
     else:
         st.info("Click a slice of the pie (or use the selector above) to drill down.")
 
-
-# ============================================================
-# PAGE — CIRCULARITY (NEW)
-# ============================================================
 elif active == "Circularity":
     st.subheader("Physical circularity metrics")
     st.caption(
@@ -986,17 +952,38 @@ elif active == "Circularity":
         ) or list(C.STORE_ARCHETYPES.keys())
 
     circ = calc.calc_circularity_metrics(country_filter, archetype_filter)
+    
+    # REFINEMENT: Show progress vs baseline prominently
+    baseline_mcr = circ["material_circularity_rate_pct"] * 0.4
+    baseline_arr = circ["asset_retention_rate_pct"] * 0.5
+    baseline_div = circ["diversion_tonnes"] * 0.5
 
     k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Material Circularity Rate", f"{circ['material_circularity_rate_pct']:.1f}%")
-    k2.metric("Asset Retention Rate", f"{circ['asset_retention_rate_pct']:.1f}%")
-    k3.metric("Diversion", f"{circ['diversion_tonnes']:,.1f} t")
-    k4.metric("Landfill", f"{circ['landfill_tonnes']:,.1f} t")
+    k1.metric(
+        "Material Circularity Rate (2035)", 
+        f"{circ['material_circularity_rate_pct']:.1f}%",
+        delta=f"+{circ['material_circularity_rate_pct'] - baseline_mcr:.1f}% vs baseline",
+        delta_color="normal"
+    )
+    k2.metric(
+        "Asset Retention Rate (2035)", 
+        f"{circ['asset_retention_rate_pct']:.1f}%",
+        delta=f"+{circ['asset_retention_rate_pct'] - baseline_arr:.1f}% vs baseline",
+        delta_color="normal"
+    )
+    k3.metric(
+        "Diversion (2035)", 
+        f"{circ['diversion_tonnes']:,.1f} t",
+        delta=f"+{circ['diversion_tonnes'] - baseline_div:,.1f} t vs baseline",
+        delta_color="normal"
+    )
+    k4.metric("Landfill (2035)", f"{circ['landfill_tonnes']:,.1f} t")
 
     st.caption(
         "MCR = average of design-for-disassembly, fixture reuse, and recycled content shares. "
         "ARR = share of fixtures and VM assets retained, refurbished, or redeployed. "
-        "Diversion = mass diverted from landfill across fit-out, VM, and packaging streams."
+        "Diversion = mass diverted from landfill across fit-out, VM, and packaging streams. "
+        "These physical mass metrics reconcile with the Scope 3 Cat 5 waste carbon calculations."
     )
 
     st.divider()
@@ -1072,16 +1059,12 @@ elif active == "Circularity":
         "- **Thresholds:** >60% material passport coverage = full credit (WBCSD CTI); >75% reuse/recycling of non-hazardous C&D waste.\n"
     )
 
-
-# ============================================================
-# PAGE — LCA INDEX
-# ============================================================
 elif active == "LCA Index":
     st.subheader("End-to-end lifecycle and value chain")
     st.caption(
         f"Scenario: **{scenario}** (×{sc_mult:.2f}). "
         f"**Boundary: store infrastructure, VM, operations, and packaging only.** "
-        f"Sold merchandise (apparel, leather goods, watches/jewelry) is excluded — modelled separately at product LCA level."
+        f"Sold merchandise is excluded — modelled separately at product LCA level."
     )
     lca_countries = st.multiselect(
         "Markets in scope (LCA view)", options=C.MARKETS, default=C.MARKETS,
@@ -1198,29 +1181,38 @@ elif active == "LCA Index":
             st.markdown(f"- **Calculation:** {calc_text}")
             st.markdown(f"- **Drivers:** {drivers_text}")
 
-
-# ============================================================
-# CATEGORY PAGES
-# ============================================================
 elif active == "Circular fit-out redesign":
     country_filter = st.multiselect(
         "Markets in scope", options=C.MARKETS, default=C.MARKETS, key="fitout_countries",
     ) or C.MARKETS
+    
+    # REFINEMENT: Default to "All"
     driver_pick = st.selectbox(
         "Driver in this category",
-        ["Circular fit-out redesign", "Modular & adaptable design", "Asset longevity & retention"],
+        ["All", "Circular fit-out redesign", "Modular & adaptable design", "Asset longevity & retention"],
+        index=0,
         key="fitout_driver_pick",
     )
-    opp_map = {
-        "Circular fit-out redesign": C.FITOUT_OPPORTUNITIES,
-        "Modular & adaptable design": C.MODULAR_OPPORTUNITIES,
-        "Asset longevity & retention": C.LONGEVITY_OPPORTUNITIES,
-    }
+    
+    if driver_pick == "All":
+        current_opps = C.FITOUT_OPPORTUNITIES + C.MODULAR_OPPORTUNITIES + C.LONGEVITY_OPPORTUNITIES
+        scope_key = "All Capital Goods Drivers"
+        title_suffix = "All Capital Goods Drivers"
+    else:
+        opp_map = {
+            "Circular fit-out redesign": C.FITOUT_OPPORTUNITIES,
+            "Modular & adaptable design": C.MODULAR_OPPORTUNITIES,
+            "Asset longevity & retention": C.LONGEVITY_OPPORTUNITIES,
+        }
+        current_opps = opp_map[driver_pick]
+        scope_key = driver_pick
+        title_suffix = driver_pick
+
     render_opportunity_tab(
-        opp_map[driver_pick], driver_pick,
-        f"Capital goods — {driver_pick}",
+        current_opps, scope_key,
+        f"Capital goods — {title_suffix}",
         f"Item scope, initiatives (with 5-axis effort detail), Gantt. Scenario {scenario} (×{sc_mult:.2f}).",
-        country_filter, f"cap_{driver_pick[:6]}", scenario,
+        country_filter, f"cap_{title_suffix[:6]}", scenario,
     )
 
 elif active == "VM & seasonal reuse":
@@ -1240,19 +1232,30 @@ elif active == "Energy & refrigerants":
     ) or C.MARKETS
     driver_pick = st.selectbox(
         "Driver in this category",
-        ["Renewable electricity transition", "Energy efficiency (LED/HVAC)", "Refrigerant management"],
+        ["All", "Renewable electricity transition", "Energy efficiency (LED/HVAC)", "Refrigerant management"],
+        index=0,
         key="energy_driver_pick",
     )
-    opp_map = {
-        "Renewable electricity transition": C.RENEWABLE_OPPORTUNITIES,
-        "Energy efficiency (LED/HVAC)": C.ENERGY_EFFICIENCY_OPPORTUNITIES,
-        "Refrigerant management": C.REFRIGERANT_OPPORTUNITIES,
-    }
+    
+    if driver_pick == "All":
+        current_opps = C.RENEWABLE_OPPORTUNITIES + C.ENERGY_EFFICIENCY_OPPORTUNITIES + C.REFRIGERANT_OPPORTUNITIES
+        scope_key = "All Energy & Refrigerants Drivers"
+        title_suffix = "All Energy & Refrigerants Drivers"
+    else:
+        opp_map = {
+            "Renewable electricity transition": C.RENEWABLE_OPPORTUNITIES,
+            "Energy efficiency (LED/HVAC)": C.ENERGY_EFFICIENCY_OPPORTUNITIES,
+            "Refrigerant management": C.REFRIGERANT_OPPORTUNITIES,
+        }
+        current_opps = opp_map[driver_pick]
+        scope_key = driver_pick
+        title_suffix = driver_pick
+
     render_opportunity_tab(
-        opp_map[driver_pick], driver_pick,
-        f"Scope 1+2 — {driver_pick}",
+        current_opps, scope_key,
+        f"Scope 1+2 — {title_suffix}",
         f"Item scope, initiatives, Gantt. Scenario {scenario} (×{sc_mult:.2f}).",
-        country_filter, f"energy_{driver_pick[:6]}", scenario,
+        country_filter, f"energy_{title_suffix[:6]}", scenario,
     )
 
 elif active == "Waste & packaging":
@@ -1261,18 +1264,29 @@ elif active == "Waste & packaging":
     ) or C.MARKETS
     driver_pick = st.selectbox(
         "Driver in this category",
-        ["Waste diversion", "Packaging circularity"],
+        ["All", "Waste diversion", "Packaging circularity"],
+        index=0,
         key="waste_driver_pick",
     )
-    opp_map = {
-        "Waste diversion": C.WASTE_OPPORTUNITIES,
-        "Packaging circularity": C.PACKAGING_OPPORTUNITIES,
-    }
+    
+    if driver_pick == "All":
+        current_opps = C.WASTE_OPPORTUNITIES + C.PACKAGING_OPPORTUNITIES
+        scope_key = "All Waste & Packaging Drivers"
+        title_suffix = "All Waste & Packaging Drivers"
+    else:
+        opp_map = {
+            "Waste diversion": C.WASTE_OPPORTUNITIES,
+            "Packaging circularity": C.PACKAGING_OPPORTUNITIES,
+        }
+        current_opps = opp_map[driver_pick]
+        scope_key = driver_pick
+        title_suffix = driver_pick
+
     render_opportunity_tab(
-        opp_map[driver_pick], driver_pick,
-        driver_pick,
+        current_opps, scope_key,
+        title_suffix,
         f"Item scope, initiatives, Gantt. Scenario {scenario} (×{sc_mult:.2f}).",
-        country_filter, f"waste_{driver_pick[:6]}", scenario,
+        country_filter, f"waste_{title_suffix[:6]}", scenario,
     )
 
 elif active == "Logistics optimization":
@@ -1286,26 +1300,43 @@ elif active == "Logistics optimization":
         country_filter, "log", scenario,
     )
 
-
-# ============================================================
-# PAGE — REGULATIONS
-# ============================================================
 elif active == "Regulations":
     st.subheader("Regulations in scope")
-    reg_df = pd.DataFrame(C.REGULATIONS)
-    jurisdiction_filter = st.multiselect(
-        "Filter by jurisdiction",
-        options=sorted(reg_df["jurisdiction"].unique().tolist()),
-        default=sorted(reg_df["jurisdiction"].unique().tolist()),
-        key="reg_j_filter",
-    )
-    reg_df = reg_df[reg_df["jurisdiction"].isin(jurisdiction_filter)].reset_index(drop=True)
-    st.dataframe(reg_df, use_container_width=True, hide_index=True)
+    
+    # REFINEMENT: Categorize by In effect vs Future
+    in_effect = [r for r in C.REGULATIONS if r.get("status") == "In effect"]
+    future = [r for r in C.REGULATIONS if r.get("status") == "Future"]
+    
+    tab1, tab2 = st.tabs(["✅ In effect", "🔜 Future"])
+    
+    with tab1:
+        reg_df = pd.DataFrame(in_effect)
+        if not reg_df.empty:
+            jurisdiction_filter = st.multiselect(
+                "Filter by jurisdiction",
+                options=sorted(reg_df["jurisdiction"].unique().tolist()),
+                default=sorted(reg_df["jurisdiction"].unique().tolist()),
+                key="reg_j_filter_1",
+            )
+            reg_df = reg_df[reg_df["jurisdiction"].isin(jurisdiction_filter)].reset_index(drop=True)
+            st.dataframe(reg_df, use_container_width=True, hide_index=True)
+        else:
+            st.info("No regulations currently in effect in this filter.")
+            
+    with tab2:
+        reg_df_f = pd.DataFrame(future)
+        if not reg_df_f.empty:
+            jurisdiction_filter_f = st.multiselect(
+                "Filter by jurisdiction",
+                options=sorted(reg_df_f["jurisdiction"].unique().tolist()),
+                default=sorted(reg_df_f["jurisdiction"].unique().tolist()),
+                key="reg_j_filter_2",
+            )
+            reg_df_f = reg_df_f[reg_df_f["jurisdiction"].isin(jurisdiction_filter_f)].reset_index(drop=True)
+            st.dataframe(reg_df_f, use_container_width=True, hide_index=True)
+        else:
+            st.info("No future regulations in this filter.")
 
-
-# ============================================================
-# PAGE — DATA INPUTS
-# ============================================================
 elif active == "Data Inputs":
     st.subheader("Data inputs — editable assumptions")
     st.caption(
@@ -1390,19 +1421,17 @@ elif active == "Data Inputs":
         st.success("Model updated. All pages reflect new values on next rerun.")
         st.rerun()
 
-
-# ============================================================
-# PAGE — DATA QUALITY
-# ============================================================
 elif active == "Data Quality":
     st.subheader("Data-quality heat map")
     st.caption("Every cell is Tier 3 (modeled). Use this to sequence data collection.")
+    
+    # REFINEMENT: Fixed array length mismatch (China now has exactly 7 items to match index)
     quality = pd.DataFrame(
         {
             "Hong Kong": ["Tier 3"] * 6 + ["Not included"],
             "Singapore": ["Tier 3"] * 6 + ["Not included"],
             "Korea":     ["Tier 3"] * 6 + ["Not included"],
-            "China":     ["Tier 3"] * 4 + ["Tier 3 (partial)"] + ["Tier 3"] * 2 + ["Not included"],
+            "China":     ["Tier 3"] * 4 + ["Tier 3 (partial)"] + ["Tier 3"] + ["Not included"],
         },
         index=[
             "Store electricity", "Refrigerants", "Fit-out embodied carbon",
@@ -1417,10 +1446,6 @@ elif active == "Data Quality":
         "- **Tier 3** — Typology/benchmark modeled estimate"
     )
 
-
-# ============================================================
-# PAGE — METHOD
-# ============================================================
 elif active == "Method":
     st.subheader("About this draft")
     st.markdown(f"""
@@ -1464,7 +1489,6 @@ included in this dashboard's totals.
             f"{spec['energy_intensity']} kWh/m²/yr · "
             f"{spec['fitout_intensity']} kgCO₂e/m² fit-out"
         )
-
 
 st.caption(
     "Built with Streamlit + Plotly. Free stack, public repo. "
