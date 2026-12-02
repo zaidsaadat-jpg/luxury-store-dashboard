@@ -22,12 +22,10 @@ except ImportError:
     }
     DRIVER_STRUCTURE = {}
 
-
 def _normalize_weights(driver, countries):
     w = COUNTRY_WEIGHTS[driver]
     total = sum(w.get(c, 0.0) for c in countries)
     return total, {c: (w.get(c, 0.0) / total if total else 0.0) for c in countries}
-
 
 def _build_result(driver, amount, norm, countries):
     structure = DRIVER_STRUCTURE[driver]
@@ -49,7 +47,6 @@ def _build_result(driver, amount, norm, countries):
         result["countries"][country] = {"total": c_amount, "areas": areas}
     return result
 
-
 def drill_down(year, driver, countries=None):
     """Single-year breakdown, scaled to selected markets."""
     if countries is None:
@@ -59,7 +56,6 @@ def drill_down(year, driver, countries=None):
     total_w, norm = _normalize_weights(driver, countries)
     amount = INITIATIVES[driver].get(year, 0) * total_w
     return _build_result(driver, amount, norm, countries)
-
 
 def cumulative_drill_down(driver, countries=None):
     """Cumulative 2021-2035 breakdown — matches pie chart slice value."""
