@@ -476,32 +476,44 @@ if st.session_state.get("_page_last_sync") != st.session_state.current_page:
     st.session_state.pop("page_radio", None)
     st.session_state["_page_last_sync"] = st.session_state.current_page
 
-page_col, scenario_col = st.columns([3, 1])
-with page_col:
-    st.radio(
-        "Page", PAGES,
-        index=PAGES.index(st.session_state.current_page)
-        if st.session_state.current_page in PAGES else 0,
-        horizontal=True, key="page_radio", label_visibility="collapsed",
-        on_change=lambda: st.session_state.update(
-            current_page=st.session_state.page_radio,
-            _page_last_sync=st.session_state.page_radio,
-        ),
-    )
-with scenario_col:
-    if "scenario" not in st.session_state:
-        st.session_state.scenario = C.DEFAULT_SCENARIO
-    st.radio(
-        "Scenario", list(M["scenario_multipliers"].keys()),
-        index=list(M["scenario_multipliers"].keys()).index(st.session_state.scenario)
-        if st.session_state.scenario in M["scenario_multipliers"] else 1,
-        horizontal=True, key="scenario_radio", label_visibility="collapsed",
-        on_change=lambda: st.session_state.update(scenario=st.session_state.scenario_radio),
-    )
+# --- BEAUTIFIED CONTROL PANEL ---
+with st.container(border=True):
+    ctrl_col1, ctrl_col2 = st.columns([4.5, 1.5])
+    with ctrl_col1:
+        st.markdown(
+            '<p style="font-size:0.7rem; font-weight:600; color:#8A7044; '
+            'text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px; margin-top:0;">'
+            'Navigation</p>', 
+            unsafe_allow_html=True
+        )
+        st.radio(
+            "Page", PAGES,
+            index=PAGES.index(st.session_state.current_page) if st.session_state.current_page in PAGES else 0,
+            horizontal=True, key="page_radio", label_visibility="collapsed",
+            on_change=lambda: st.session_state.update(
+                current_page=st.session_state.page_radio,
+                _page_last_sync=st.session_state.page_radio,
+            ),
+        )
+    with ctrl_col2:
+        st.markdown(
+            '<p style="font-size:0.7rem; font-weight:600; color:#8A7044; '
+            'text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px; margin-top:0;">'
+            'Scenario</p>', 
+            unsafe_allow_html=True
+        )
+        if "scenario" not in st.session_state:
+            st.session_state.scenario = C.DEFAULT_SCENARIO
+        st.radio(
+            "Scenario", list(M["scenario_multipliers"].keys()),
+            index=list(M["scenario_multipliers"].keys()).index(st.session_state.scenario) if st.session_state.scenario in M["scenario_multipliers"] else 1,
+            horizontal=True, key="scenario_radio", label_visibility="collapsed",
+            on_change=lambda: st.session_state.update(scenario=st.session_state.scenario_radio),
+        )
+
 active = st.session_state.current_page
 scenario = st.session_state.scenario
 sc_mult = _scenario_multiplier(scenario)
-st.divider()
 
 def render_exec_summary():
     with st.sidebar:
