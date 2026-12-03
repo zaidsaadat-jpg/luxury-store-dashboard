@@ -680,47 +680,8 @@ elif active == "Overview":
         fig_gauge.update_layout(height=280, margin=dict(t=60, b=20, l=20, r=20), paper_bgcolor="rgba(0,0,0,0)")
         st.plotly_chart(fig_gauge, use_container_width=True, key="progress_gauge")
         st.caption(f"Gold line = planned progress ({expected_progress:.1f}%)")
-    
+
     with progress_col2:
-        # Progress over time chart (bar + line)
-        progress_data = []
-        for y in range(C.BASELINE_YEAR, C.CURRENT_YEAR + 1):
-            year_emissions = emissions.get(y, base_v)
-            actual_progress = ((base_v - year_emissions) / (base_v - end_v) * 100) if (base_v - end_v) > 0 else 0
-            actual_progress = min(100, max(0, actual_progress))
-            
-            years_from_start = y - C.BASELINE_YEAR
-            planned_progress = (years_from_start / total_years) * 100
-            
-            progress_data.append({
-                "Year": y,
-                "Actual": actual_progress,
-                "Planned": planned_progress,
-            })
-        
-        progress_df = pd.DataFrame(progress_data)
-        
-        fig_progress = go.Figure()
-        fig_progress.add_trace(go.Bar(
-            x=progress_df["Year"], y=progress_df["Actual"],
-            name="Actual Progress", marker_color=P["sage"],
-        ))
-        fig_progress.add_trace(go.Scatter(
-            x=progress_df["Year"], y=progress_df["Planned"],
-            name="Planned Progress", mode="lines+markers",
-            line=dict(color=P["gold"], width=3, dash="dash"),
-            marker=dict(size=8),
-        ))
-        fig_progress.update_layout(
-            height=280, title="Progress Over Time",
-            xaxis=dict(title="Year", gridcolor=P["grid"]),
-            yaxis=dict(title="Progress %", range=[0, 100], gridcolor=P["grid"]),
-            plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
-            legend=dict(orientation="h", y=-0.3, x=0.5, xanchor="center"),
-            margin=dict(t=40, b=60, l=40, r=20),
-        )
-        st.plotly_chart(fig_progress, use_container_width=True, key="progress_timeline")
-        
         # Initiative status
         all_initiatives = (
             C.FITOUT_OPPORTUNITIES + C.MODULAR_OPPORTUNITIES + C.LONGEVITY_OPPORTUNITIES +
