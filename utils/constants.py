@@ -57,7 +57,6 @@ LCA_STAGES = {
 }
 BASELINE_TOTAL_TCO2E = sum(LCA_STAGES.values())
 
-# RECALIBRATED TO HIT -70% TARGET BY 2035
 STAGE_REDUCTION_PROFILE = {
     "Raw material extraction": {2022: 0.02, 2023: 0.04, 2024: 0.07, 2025: 0.10, 2026: 0.14, 2027: 0.19, 2028: 0.24, 2029: 0.30, 2030: 0.36, 2031: 0.42, 2032: 0.48, 2033: 0.54, 2034: 0.60, 2035: 0.65},
     "Manufacturing / production": {2022: 0.02, 2023: 0.05, 2024: 0.09, 2025: 0.14, 2026: 0.19, 2027: 0.25, 2028: 0.32, 2029: 0.39, 2030: 0.47, 2031: 0.55, 2032: 0.62, 2033: 0.68, 2034: 0.72, 2035: 0.75},
@@ -334,23 +333,57 @@ INITIATIVE_DESCRIPTIONS = {
     "Design for disassembly (screws, not glue)": "Replacing adhesives with mechanical fasteners to enable end-of-life component recovery.",
     "Modular millwork design": "Standardizing joinery dimensions to allow reconfiguration across different store formats.",
     "Reusable modular partitions": "Demountable wall systems that can be relocated rather than demolished.",
-    "Take-back scheme for fixtures": "Contractual agreements with suppliers to reclaim old fixtures.",
-    "Reclaimed timber sourcing": "Using certified reclaimed wood for feature walls and flooring.",
-    "Low-carbon concrete / stone alternatives": "Specifying geopolymer concrete or recycled aggregate.",
-    "Local supplier sourcing (Asia-based mills)": "Reducing freight emissions by sourcing within the APAC region.",
+    "Take-back scheme for fixtures": "Contractual agreements with suppliers to reclaim old fixtures for refurbishment or recycling.",
+    "Reclaimed timber sourcing": "Using certified reclaimed wood for feature walls and flooring to reduce virgin material demand.",
+    "Low-carbon concrete / stone alternatives": "Specifying geopolymer concrete or recycled aggregate to reduce embodied carbon.",
+    "Local supplier sourcing (Asia-based mills)": "Reducing freight emissions by sourcing materials within the APAC region.",
     "LED retrofit + controls": "Upgrading all base and display lighting to high-efficiency LEDs with occupancy sensors.",
     "Recyclable mannequins (recycled polystyrene)": "Switching to mannequins made from post-consumer recycled materials.",
-    "Material passport for top 20 SKUs": "Digital documentation of material composition for high-impact fixtures.",
+    "Material passport for top 20 SKUs": "Digital documentation of material composition for high-impact fixtures to enable circularity.",
     "Standardized reusable VM kits": "Pre-designed, modular visual merchandising kits deployable across multiple cities.",
-    "Multi-city event set reuse": "Routing campaign sets sequentially through regional stores rather than single-use.",
-    "Digital signage replacing printed graphics": "Installing E-ink or LCD screens for promotional content.",
+    "Multi-city event set reuse": "Routing campaign sets sequentially through regional stores rather than single-use disposal.",
+    "Recycled polystyrene mannequins": "Switching to mannequins manufactured from post-consumer recycled polystyrene.",
+    "Digital signage replacing printed graphics": "Installing E-ink or LCD screens for promotional content to eliminate print waste.",
+    "Reusable window display structures": "Designing modular window display frames that can be reconfigured across seasons.",
+    "Return-and-refurbish scheme for props": "Establishing a closed-loop system where seasonal props are returned, refurbished, and redeployed.",
+    "Fabric banner reuse program": "Collecting, cleaning, and reusing fabric banners across multiple campaigns and store locations.",
     "Corporate power purchase agreements": "Long-term contracts for renewable energy to cover boutique consumption.",
-    "Unbundled RECs / green tariffs": "Purchasing renewable energy certificates to offset grid electricity.",
+    "Unbundled RECs / green tariffs": "Purchasing renewable energy certificates to offset grid electricity consumption.",
+    "On-site solar (where viable)": "Installing rooftop solar PV systems at flagship locations with suitable roof access.",
+    "Landlord renewable provision (green lease)": "Negotiating green lease clauses requiring landlords to procure renewable energy.",
+    "LED base lighting retrofit": "Replacing all halogen and fluorescent base lighting with high-efficiency LED fixtures.",
+    "LED display & track lighting": "Upgrading display and track lighting to LED technology with dimming capabilities.",
+    "HVAC controls & scheduling": "Installing smart HVAC controls with occupancy sensors and time-based scheduling.",
+    "Chiller / AHU equipment upgrades": "Replacing aging chillers and air handling units with high-efficiency models.",
+    "Sub-metering & monitoring": "Deploying sub-meters and energy monitoring systems to track consumption by zone.",
     "Leak detection & preventive maintenance": "Regular HVAC and refrigeration audits to prevent high-GWP gas escapes.",
-    "Segregated waste streams at store level": "Providing separate bins for cardboard, plastic, and general waste.",
+    "Low-GWP refrigerant transition (R-32, R-290)": "Transitioning from high-GWP HFC refrigerants to lower-GWP alternatives.",
+    "Equipment replacement cycle": "Aligning refrigeration equipment replacement schedules with low-GWP refrigerant availability.",
+    "Fixture take-back & reuse programme": "Contractual agreements with suppliers and contractors to reclaim, refurbish, and reuse fixtures.",
+    "Segregated waste streams at store level": "Providing separate bins for cardboard, plastic, and general waste to enable recycling.",
+    "Mannequin refurbishment scheme": "Repairing and repainting damaged mannequins rather than disposing and replacing them.",
+    "Local recycling partner network": "Building a network of certified local recycling partners to ensure proper waste processing.",
     "Reduce packaging mass (thinner bags, boxes)": "Lightweighting retail packaging without compromising brand luxury perception.",
-    "Modal shift air to sea freight": "Transitioning non-urgent fixture and VM shipments from air to ocean freight.",
+    "Recycled / FSC-certified content": "Sourcing packaging materials with post-consumer recycled content or FSC-certified fibers.",
+    "Reusable shopping bags / boxes": "Introducing durable, reusable shopping bags and gift boxes designed for multiple uses.",
+    "Packaging take-back at point of sale": "Offering in-store take-back of packaging materials for recycling or reuse by customers.",
+    "Digital receipts & documentation": "Replacing paper receipts and product documentation with digital alternatives via email or SMS.",
+    "Interchangeable wall / display panels": "Designing wall and display panels with standardized connectors for cross-store deployment.",
+    "Standard shelving modules (cross-store)": "Creating a universal shelving system deployable across all boutique formats and regions.",
+    "Demountable partition systems": "Installing partition systems that can be disassembled and relocated without material damage.",
+    "Flexible display tables (configurable)": "Designing display tables with modular components for different merchandising needs.",
+    "Tool-free assembly fixtures": "Developing fixtures that can be assembled and disassembled without specialized tools.",
     "Fixture refurbishment programme": "In-house or contracted repair of damaged displays rather than replacement.",
+    "Reupholstery & repair (vs replacement)": "Establishing services to reupholster and repair furniture rather than replacing it.",
+    "Cross-store fixture transfers": "Creating a system to transfer fixtures between stores based on demand or format changes.",
+    "Long-term maintenance contracts": "Negotiating extended maintenance contracts with suppliers to ensure optimal condition.",
+    "Take-back at end of first life": "Implementing contractual take-back clauses with suppliers to reclaim fixtures at end-of-life.",
+    "Modal shift air to sea freight": "Transitioning non-urgent fixture and VM shipments from air to ocean freight.",
+    "Shipment consolidation & load optimization": "Consolidating shipments and optimizing load factors to reduce trips and improve efficiency.",
+    "Regional / local supplier proximity": "Prioritizing suppliers within the APAC region to reduce freight distances.",
+    "Reverse logistics network redesign": "Redesigning the reverse logistics network to optimize collection routes and reduce empty trips.",
+    "Store-to-store transfer optimization": "Optimizing fixture and VM transfers between stores through route planning and load consolidation.",
+    "Low-carbon last-mile (electric vehicles)": "Transitioning last-mile delivery to electric vehicles for urban store replenishment.",
 }
 
 FIXTURE_MASS_KG = {
@@ -363,51 +396,3 @@ FIXTURE_MASS_KG = {
 
 VM_MASS_KG_PER_STORE_YR = 350
 PACKAGING_MASS_KG_PER_STORE_YR = 1200
-
-# ============================================================================
-# NORMALIZE ALL DICTIONARY KEYS TO REMOVE TRAILING SPACES
-# ============================================================================
-def _strip_keys_recursive(obj):
-    """Recursively strip whitespace from all dictionary keys and string values."""
-    if isinstance(obj, dict):
-        return {k.strip(): _strip_keys_recursive(v) for k, v in obj.items()}
-    elif isinstance(obj, list):
-        return [_strip_keys_recursive(item) for item in obj]
-    elif isinstance(obj, tuple):
-        return tuple(_strip_keys_recursive(item) for item in obj)
-    elif isinstance(obj, str):
-        return obj.strip()
-    return obj
-
-# Apply normalization to all data structures
-STORE_ARCHETYPES = _strip_keys_recursive(STORE_ARCHETYPES)
-STORE_MIX = _strip_keys_recursive(STORE_MIX)
-LCA_STAGES = _strip_keys_recursive(LCA_STAGES)
-STAGE_REDUCTION_PROFILE = _strip_keys_recursive(STAGE_REDUCTION_PROFILE)
-DRIVER_TO_STAGE = _strip_keys_recursive(DRIVER_TO_STAGE)
-STAGE_DRIVER_MAP = _strip_keys_recursive(STAGE_DRIVER_MAP)
-DRIVER_SCOPES = _strip_keys_recursive(DRIVER_SCOPES)
-DRIVER_COLORS = _strip_keys_recursive(DRIVER_COLORS)
-SCOPE_DEFINITIONS = _strip_keys_recursive(SCOPE_DEFINITIONS)
-DRIVER_DEFINITIONS = _strip_keys_recursive(DRIVER_DEFINITIONS)
-ACTION_PLANS = _strip_keys_recursive(ACTION_PLANS)
-COUNTRY_WEIGHTS = _strip_keys_recursive(COUNTRY_WEIGHTS)
-DRIVER_STRUCTURE = _strip_keys_recursive(DRIVER_STRUCTURE)
-FITOUT_OPPORTUNITIES = _strip_keys_recursive(FITOUT_OPPORTUNITIES)
-SEASONAL_OPPORTUNITIES = _strip_keys_recursive(SEASONAL_OPPORTUNITIES)
-RENEWABLE_OPPORTUNITIES = _strip_keys_recursive(RENEWABLE_OPPORTUNITIES)
-ENERGY_EFFICIENCY_OPPORTUNITIES = _strip_keys_recursive(ENERGY_EFFICIENCY_OPPORTUNITIES)
-REFRIGERANT_OPPORTUNITIES = _strip_keys_recursive(REFRIGERANT_OPPORTUNITIES)
-WASTE_OPPORTUNITIES = _strip_keys_recursive(WASTE_OPPORTUNITIES)
-PACKAGING_OPPORTUNITIES = _strip_keys_recursive(PACKAGING_OPPORTUNITIES)
-MODULAR_OPPORTUNITIES = _strip_keys_recursive(MODULAR_OPPORTUNITIES)
-LONGEVITY_OPPORTUNITIES = _strip_keys_recursive(LONGEVITY_OPPORTUNITIES)
-LOGISTICS_OPPORTUNITIES = _strip_keys_recursive(LOGISTICS_OPPORTUNITIES)
-MONTHLY_PATTERNS = _strip_keys_recursive(MONTHLY_PATTERNS)
-REGULATIONS = _strip_keys_recursive(REGULATIONS)
-INITIATIVE_DESCRIPTIONS = _strip_keys_recursive(INITIATIVE_DESCRIPTIONS)
-FIXTURE_MASS_KG = _strip_keys_recursive(FIXTURE_MASS_KG)
-
-# Rebuild derived structures with normalized keys
-PLAN_TRAJECTORY = _plan_from_stages(1.0)
-INITIATIVES = _compute_initiatives(1.0)
