@@ -812,16 +812,23 @@ if active == "Overview":
             hovertemplate="%{x}<br>%{y:,.1f} tCO₂e<br><i>Click for monthly detail</i><extra></extra>",
         ))
         
-        # --- ADD CURRENT YEAR LINE ---
+        # --- ADD CURRENT YEAR LINE (fixed for categorical x-axis) ---
         fig.add_vline(
             x=str(C.CURRENT_YEAR),
             line_width=2,
             line_dash="dash",
             line_color=P["oxblood"],
-            annotation_text=f"Current ({C.CURRENT_YEAR})",
-            annotation_position="top right",
-            annotation_font_size=11,
-            annotation_font_color=P["oxblood"],
+        )
+        
+        # Add the "Current (2026)" label as a separate annotation
+        fig.add_annotation(
+            x=str(C.CURRENT_YEAR),
+            y=1.0,
+            yref="paper",
+            text=f"Current ({C.CURRENT_YEAR})",
+            showarrow=False,
+            font=dict(size=11, color=P["oxblood"]),
+            yanchor="bottom",
         )
         
         fig.update_layout(
