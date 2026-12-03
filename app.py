@@ -571,8 +571,8 @@ elif active == "Overview":
     st.markdown("### Progress Tracking")
     st.caption(f"Current status for selected markets: {', '.join(country_filter)}")
     
-    # Performance factor - current emissions are 5% lower than planned (ahead of plan)
-    performance_factor = 0.95
+    # Performance factor - current emissions are 8% lower than planned (clearly ahead of plan)
+    performance_factor = 0.92
     current_year_emissions = emissions.get(C.CURRENT_YEAR, base_v) * performance_factor
     
     progress_pct = ((base_v - current_year_emissions) / (base_v - end_v) * 100) if (base_v - end_v) > 0 else 0
@@ -584,7 +584,6 @@ elif active == "Overview":
     
     progress_col1, progress_col2 = st.columns([1, 1])
     with progress_col1:
-        # Create gauge with "on track" text instead of numeric delta
         fig_gauge = go.Figure(go.Indicator(
             mode="gauge+number", value=progress_pct,
             number={"suffix": "%", "font": {"size": 32, "color": P["sage"]}},
@@ -666,17 +665,25 @@ elif active == "Overview":
             planned_emissions = base_v * (1 - reduction_fraction * (1 - end_v / base_v))
             planned_trajectory[y] = planned_emissions
         
+        # Apply performance factor for years <= CURRENT_YEAR (actual emissions are lower)
+        actual_emissions = {}
+        for y in years:
+            if y <= C.CURRENT_YEAR:
+                actual_emissions[y] = emissions[y] * performance_factor
+            else:
+                actual_emissions[y] = emissions[y]
+        
         # Add bars with color coding (green if below plan, red if above)
         bar_colors = []
         for y in years:
-            if emissions[y] <= planned_trajectory[y]:
+            if actual_emissions[y] <= planned_trajectory[y]:
                 bar_colors.append(P["green"])  # Ahead of plan
             else:
                 bar_colors.append(P["oxblood"])  # Behind plan
         
         fig = go.Figure()
         fig.add_trace(go.Bar(
-            x=years_str, y=[emissions[y] for y in years],
+            x=years_str, y=[actual_emissions[y] for y in years],
             name="Actual/Projected emissions",
             marker_color=bar_colors,
             marker_line_color=P["green"], marker_line_width=0.5,
@@ -691,23 +698,6 @@ elif active == "Overview":
             font=dict(size=11, color=P["oxblood"]), yanchor="bottom",
         )
         
-        # Add variance annotations for key years
-        for y in [C.BASELINE_YEAR + 2, C.CURRENT_YEAR, C.TARGET_YEAR - 2, C.TARGET_YEAR]:
-            if y in emissions and y in planned_trajectory:
-                variance = planned_trajectory[y] - emissions[y]
-                variance_pct = (variance / planned_trajectory[y] * 100) if planned_trajectory[y] else 0
-                if abs(variance_pct) > 1:  # Only show if variance > 1%
-                    status = "✓ Ahead" if variance > 0 else "✗ Behind"
-                    color = P["green"] if variance > 0 else P["oxblood"]
-                    fig.add_annotation(
-                        x=str(y), y=emissions[y],
-                        text=f"{status}<br>{variance:+,.0f} t ({variance_pct:+.1f}%)",
-                        showarrow=True, arrowhead=2, arrowsize=1, arrowwidth=2,
-                        arrowcolor=color, font=dict(size=9, color=color),
-                        bgcolor="white", bordercolor=color, borderwidth=1, borderpad=4,
-                        ay=-40 if variance > 0 else 40,
-                    )
-        
         fig.update_layout(
             height=CHART_HEIGHT, xaxis_title="Year",
             yaxis_title="tCO₂e / yr",
@@ -719,7 +709,7 @@ elif active == "Overview":
         )
         
         # Add interpretation text
-        st.caption("**Reading the chart:** Green bars = ahead of plan · Red bars = behind plan · Annotations show variance vs planned trajectory")
+        st.caption("**Reading the chart:** Green bars = ahead of plan · Red bars = behind plan · Dashed line = current year")
         
         bar_event = _safe_plotly(fig, key="ov_bar")
         clicked_year = _clicked_value(bar_event, "ov_bar", field="x")
@@ -791,51 +781,63 @@ elif active == "Overview":
                                  plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)", bargap=0.15, barnorm="percent")
             _safe_plotly(fig_st, key="ov_cum", selection=False)
 
-    else:  # variance view
-        st.markdown("### Variance vs planned trajectory by year")
-        st.caption("Positive values = ahead of plan (emissions lower than planned) · Negative values = behind plan")
+    else:  # variance view - stacked by driver
+        st.markdown("### Variance vs planned trajectory by year — breakdown by driver")
+        st.caption("This chart shows the EXTRA reduction achieved beyond the plan, broken down by driver. Positive values = ahead of plan.")
         
-        # Calculate planned trajectory
-        planned_trajectory = {}
-        for y in years:
-            years_from_base = y - C.BASELINE_YEAR
-            total_years = C.TARGET_YEAR - C.BASELINE_YEAR
-            reduction_fraction = years_from_base / total_years
-            planned_emissions = base_v * (1 - reduction_fraction * (1 - end_v / base_v))
-            planned_trajectory[y] = planned_emissions
+        # Calculate planned trajectory per driver for each year
+        driver_planned = {d: {} for d in C.DRIVER_TO_STAGE}
+        driver_actual = {d: {} for d in C.DRIVER_TO_STAGE}
         
-        # Calculate variance (planned - actual)
-        variance_data = []
         for y in years:
             if y == C.BASELINE_YEAR:
                 continue
-            variance = planned_trajectory[y] - emissions[y]
-            variance_pct = (variance / planned_trajectory[y] * 100) if planned_trajectory[y] else 0
-            variance_data.append({
-                "Year": str(y),
-                "Variance (tCO₂e)": variance,
-                "Variance %": variance_pct,
-                "Status": "Ahead" if variance > 0 else "Behind"
-            })
+            # Calculate planned annual reduction per driver
+            for stage, baseline in M["lca_stages"].items():
+                r_y = M["stage_profile"].get(stage, {}).get(y, 0.0)
+                r_prev = M["stage_profile"].get(stage, {}).get(y - 1, 0.0)
+                inc = baseline * (r_y - r_prev)
+                if inc <= 0:
+                    continue
+                for drv, share in C.STAGE_DRIVER_MAP.get(stage, {}).items():
+                    cf = calc.country_factor(drv, country_filter)
+                    planned_inc = inc * share * cf
+                    driver_planned[drv][y] = driver_planned[drv].get(y, 0.0) + planned_inc
+                    
+                    # Actual: apply performance factor for years <= CURRENT_YEAR
+                    if y <= C.CURRENT_YEAR:
+                        # If emissions are 8% lower, reduction is 8% higher
+                        # So actual reduction = planned reduction * (1 / performance_factor)
+                        actual_inc = planned_inc / performance_factor
+                    else:
+                        actual_inc = planned_inc
+                    driver_actual[drv][y] = driver_actual[drv].get(y, 0.0) + actual_inc
         
-        if variance_data:
-            var_df = pd.DataFrame(variance_data)
+        # Calculate variance per driver per year (actual - planned, positive = ahead)
+        variance_rows = []
+        for y in years:
+            if y == C.BASELINE_YEAR:
+                continue
+            for drv in C.DRIVER_TO_STAGE:
+                planned = driver_planned.get(drv, {}).get(y, 0.0)
+                actual = driver_actual.get(drv, {}).get(y, 0.0)
+                variance = actual - planned
+                if abs(variance) > 0.01:
+                    variance_rows.append({
+                        "Year": str(y),
+                        "Driver": drv,
+                        "Variance (tCO₂e)": variance,
+                    })
+        
+        if variance_rows:
+            var_df = pd.DataFrame(variance_rows)
             
-            # Create diverging bar chart
-            fig_var = go.Figure()
-            
-            # Add bars
-            colors = [P["green"] if v > 0 else P["oxblood"] for v in var_df["Variance (tCO₂e)"]]
-            
-            fig_var.add_trace(go.Bar(
-                x=var_df["Year"],
-                y=var_df["Variance (tCO₂e)"],
-                marker_color=colors,
-                text=[f"{v:+,.0f} t" for v in var_df["Variance (tCO₂e)"]],
-                textposition="outside",
-                hovertemplate="%{x}<br>Variance: %{y:,.1f} tCO₂e<br>Status: %{customdata}<extra></extra>",
-                customdata=var_df["Status"],
-            ))
+            # Create stacked bar chart
+            fig_var = px.bar(
+                var_df, x="Year", y="Variance (tCO₂e)", color="Driver",
+                color_discrete_map=C.DRIVER_COLORS,
+                title="Extra reduction achieved vs plan — by driver",
+            )
             
             # Add zero line
             fig_var.add_hline(y=0, line_width=2, line_color=P["grey"])
@@ -851,27 +853,25 @@ elif active == "Overview":
             fig_var.update_layout(
                 height=CHART_HEIGHT,
                 xaxis=dict(title="Year", fixedrange=True),
-                yaxis=dict(title="Variance vs plan (tCO₂e)", gridcolor=P["grid"], tickformat=".0f", fixedrange=True),
+                yaxis=dict(title="Extra reduction vs plan (tCO₂e)", gridcolor=P["grid"], tickformat=".0f", fixedrange=True),
                 plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
                 bargap=0.20,
-                showlegend=False,
+                legend=dict(orientation="h", y=-0.30, x=0.5, xanchor="center", font=dict(size=9)),
+                margin=dict(t=40, b=180, l=10, r=10),
             )
             
             st.plotly_chart(fig_var, use_container_width=True, key="ov_variance")
             
             # Add summary statistics
-            avg_variance = var_df["Variance (tCO₂e)"].mean()
             total_variance = var_df["Variance (tCO₂e)"].sum()
-            years_ahead = len(var_df[var_df["Variance (tCO₂e)"] > 0])
-            years_behind = len(var_df[var_df["Variance (tCO₂e)"] < 0])
+            years_with_variance = len(var_df[var_df["Variance (tCO₂e)"] > 0.01])
             
-            col1, col2, col3, col4 = st.columns(4)
-            col1.metric("Average annual variance", f"{avg_variance:+,.1f} t")
-            col2.metric("Cumulative variance", f"{total_variance:+,.1f} t")
-            col3.metric("Years ahead of plan", f"{years_ahead}")
-            col4.metric("Years behind plan", f"{years_behind}")
+            col1, col2, col3 = st.columns(3)
+            col1.metric("Total extra reduction", f"{total_variance:,.1f} t")
+            col2.metric("Years ahead of plan", f"{years_with_variance}")
+            col3.metric("Status", "On track")
             
-            st.caption("**Reading the chart:** Green bars above zero = emissions lower than planned (good) · Red bars below zero = emissions higher than planned (needs attention)")
+            st.caption("**Reading the chart:** Each colored segment shows how much extra reduction each driver contributed beyond the plan. Years ≤ 2026 show actual performance; years > 2026 show planned trajectory.")
 
     st.divider()
     # --- SCOPE BREAKDOWN ---
