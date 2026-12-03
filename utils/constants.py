@@ -363,3 +363,51 @@ FIXTURE_MASS_KG = {
 
 VM_MASS_KG_PER_STORE_YR = 350
 PACKAGING_MASS_KG_PER_STORE_YR = 1200
+
+# ============================================================================
+# NORMALIZE ALL DICTIONARY KEYS TO REMOVE TRAILING SPACES
+# ============================================================================
+def _strip_keys_recursive(obj):
+    """Recursively strip whitespace from all dictionary keys and string values."""
+    if isinstance(obj, dict):
+        return {k.strip(): _strip_keys_recursive(v) for k, v in obj.items()}
+    elif isinstance(obj, list):
+        return [_strip_keys_recursive(item) for item in obj]
+    elif isinstance(obj, tuple):
+        return tuple(_strip_keys_recursive(item) for item in obj)
+    elif isinstance(obj, str):
+        return obj.strip()
+    return obj
+
+# Apply normalization to all data structures
+STORE_ARCHETYPES = _strip_keys_recursive(STORE_ARCHETYPES)
+STORE_MIX = _strip_keys_recursive(STORE_MIX)
+LCA_STAGES = _strip_keys_recursive(LCA_STAGES)
+STAGE_REDUCTION_PROFILE = _strip_keys_recursive(STAGE_REDUCTION_PROFILE)
+DRIVER_TO_STAGE = _strip_keys_recursive(DRIVER_TO_STAGE)
+STAGE_DRIVER_MAP = _strip_keys_recursive(STAGE_DRIVER_MAP)
+DRIVER_SCOPES = _strip_keys_recursive(DRIVER_SCOPES)
+DRIVER_COLORS = _strip_keys_recursive(DRIVER_COLORS)
+SCOPE_DEFINITIONS = _strip_keys_recursive(SCOPE_DEFINITIONS)
+DRIVER_DEFINITIONS = _strip_keys_recursive(DRIVER_DEFINITIONS)
+ACTION_PLANS = _strip_keys_recursive(ACTION_PLANS)
+COUNTRY_WEIGHTS = _strip_keys_recursive(COUNTRY_WEIGHTS)
+DRIVER_STRUCTURE = _strip_keys_recursive(DRIVER_STRUCTURE)
+FITOUT_OPPORTUNITIES = _strip_keys_recursive(FITOUT_OPPORTUNITIES)
+SEASONAL_OPPORTUNITIES = _strip_keys_recursive(SEASONAL_OPPORTUNITIES)
+RENEWABLE_OPPORTUNITIES = _strip_keys_recursive(RENEWABLE_OPPORTUNITIES)
+ENERGY_EFFICIENCY_OPPORTUNITIES = _strip_keys_recursive(ENERGY_EFFICIENCY_OPPORTUNITIES)
+REFRIGERANT_OPPORTUNITIES = _strip_keys_recursive(REFRIGERANT_OPPORTUNITIES)
+WASTE_OPPORTUNITIES = _strip_keys_recursive(WASTE_OPPORTUNITIES)
+PACKAGING_OPPORTUNITIES = _strip_keys_recursive(PACKAGING_OPPORTUNITIES)
+MODULAR_OPPORTUNITIES = _strip_keys_recursive(MODULAR_OPPORTUNITIES)
+LONGEVITY_OPPORTUNITIES = _strip_keys_recursive(LONGEVITY_OPPORTUNITIES)
+LOGISTICS_OPPORTUNITIES = _strip_keys_recursive(LOGISTICS_OPPORTUNITIES)
+MONTHLY_PATTERNS = _strip_keys_recursive(MONTHLY_PATTERNS)
+REGULATIONS = _strip_keys_recursive(REGULATIONS)
+INITIATIVE_DESCRIPTIONS = _strip_keys_recursive(INITIATIVE_DESCRIPTIONS)
+FIXTURE_MASS_KG = _strip_keys_recursive(FIXTURE_MASS_KG)
+
+# Rebuild derived structures with normalized keys
+PLAN_TRAJECTORY = _plan_from_stages(1.0)
+INITIATIVES = _compute_initiatives(1.0)
