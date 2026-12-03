@@ -370,4 +370,4 @@ FIXTURE_MASS_KG = {
 VM_MASS_KG_PER_STORE_YR = 350
 PACKAGING_MASS_KG_PER_STORE_YR = 1200
 
-CONSTANTS_VERSION = "sprint1-v6-tracking-scopes-navigation"
+CONSTANTS_VERSION = "sprint1-v7-clean-final"
