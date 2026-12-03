@@ -219,13 +219,12 @@ DRIVER_STRUCTURE = {
     "Asset longevity & retention": {"activity_type": "Scope 3 · Cat 2 — Capital goods", "areas": {"Fixture life extension": {"items": ["Refurbishment", "Reupholstery", "Repair"], "weights": {"Refurbishment": 0.45, "Reupholstery": 0.30, "Repair": 0.25}}, "Cross-store reuse": {"items": ["Fixture transfers", "VM asset transfer"], "weights": {"Fixture transfers": 0.60, "VM asset transfer": 0.40}}}, "area_weights": {"Fixture life extension": 0.55, "Cross-store reuse": 0.45}},
 }
 
-# --- UPDATED WITH REALISTIC DURATIONS ---
 FITOUT_OPPORTUNITIES = [
     ("Design for disassembly (screws, not glue)", 600.0, (5, 3, 4, 4, 3), "Opportunity", 2025, 2028),
     ("Modular millwork design", 450.0, (4, 3, 3, 3, 2), "In progress", 2024, 2027),
     ("Reusable modular partitions", 300.0, (3, 3, 3, 3, 2), "Opportunity", 2025, 2028),
     ("Take-back scheme for fixtures", 250.0, (4, 4, 5, 3, 4), "Opportunity", 2026, 2029),
-    ("Reclaimed timber sourcing", 200.0, (2, 1, 2, 2, 2), "Acted", 2022, 2025),
+    ("Reclaimed timber sourcing", 200.0, (2, 1, 2, 2, 2), "In progress", 2024, 2027),
     ("Low-carbon concrete / stone alternatives", 180.0, (3, 3, 4, 4, 3), "Opportunity", 2026, 2029),
     ("Local supplier sourcing (Asia-based mills)", 150.0, (2, 2, 3, 2, 2), "In progress", 2024, 2027),
     ("LED retrofit + controls", 120.0, (1, 2, 1, 1, 1), "Acted", 2022, 2025),
@@ -338,26 +337,26 @@ REGULATIONS = [
 ]
 
 INITIATIVE_DESCRIPTIONS = {
-    "Design for disassembly (screws, not glue)": "Replacing adhesives with mechanical fasteners to enable end-of-life component recovery. Challenge: Requires supplier retraining and potential upfront tooling costs.",
-    "Modular millwork design": "Standardizing joinery dimensions to allow reconfiguration across different store formats. Challenge: Initial design overhead and potential aesthetic constraints.",
-    "Reusable modular partitions": "Demountable wall systems that can be relocated rather than demolished. Challenge: Acoustic performance and landlord approval.",
-    "Take-back scheme for fixtures": "Contractual agreements with suppliers to reclaim old fixtures. Challenge: Reverse logistics costs and storage space.",
-    "Reclaimed timber sourcing": "Using certified reclaimed wood for feature walls and flooring. Challenge: Supply chain consistency and fire-safety certification.",
-    "Low-carbon concrete / stone alternatives": "Specifying geopolymer concrete or recycled aggregate. Challenge: Limited regional availability and color matching.",
-    "Local supplier sourcing (Asia-based mills)": "Reducing freight emissions by sourcing within the APAC region. Challenge: Vetting suppliers for equivalent quality and labor standards.",
-    "LED retrofit + controls": "Upgrading all base and display lighting to high-efficiency LEDs with occupancy sensors. Challenge: Disruption during store hours.",
-    "Recyclable mannequins (recycled polystyrene)": "Switching to mannequins made from post-consumer recycled materials. Challenge: Higher unit cost and lead times.",
-    "Material passport for top 20 SKUs": "Digital documentation of material composition for high-impact fixtures to facilitate future recycling. Challenge: Data collection from multiple tier-2 suppliers.",
-    "Standardized reusable VM kits": "Pre-designed, modular visual merchandising kits that can be deployed across multiple cities. Challenge: Creative team adoption and storage logistics.",
-    "Multi-city event set reuse": "Routing campaign sets sequentially through regional stores rather than single-use. Challenge: Transportation scheduling and minor refurbishment needs.",
-    "Digital signage replacing printed graphics": "Installing E-ink or LCD screens for promotional content. Challenge: High capital cost and ongoing electricity use.",
-    "Corporate power purchase agreements": "Long-term contracts for renewable energy to cover boutique consumption. Challenge: Complex legal negotiations and grid availability.",
-    "Unbundled RECs / green tariffs": "Purchasing renewable energy certificates to offset grid electricity. Challenge: Additionality concerns and varying regional market maturity.",
-    "Leak detection & preventive maintenance": "Regular HVAC and refrigeration audits to prevent high-GWP gas escapes. Challenge: Requires specialized technician visits.",
-    "Segregated waste streams at store level": "Providing separate bins for cardboard, plastic, and general waste in back-of-house. Challenge: Staff training and space constraints in small boutiques.",
-    "Reduce packaging mass (thinner bags, boxes)": "Lightweighting retail packaging without compromising brand luxury perception. Challenge: Material durability and customer experience.",
-    "Modal shift air → sea freight": "Transitioning non-urgent fixture and VM shipments from air to ocean freight. Challenge: Longer lead times requiring advanced planning.",
-    "Fixture refurbishment programme": "In-house or contracted repair of damaged displays rather than replacement. Challenge: Establishing quality control standards for refurbished goods.",
+    "Design for disassembly (screws, not glue)": "Replacing adhesives with mechanical fasteners to enable end-of-life component recovery.",
+    "Modular millwork design": "Standardizing joinery dimensions to allow reconfiguration across different store formats.",
+    "Reusable modular partitions": "Demountable wall systems that can be relocated rather than demolished.",
+    "Take-back scheme for fixtures": "Contractual agreements with suppliers to reclaim old fixtures.",
+    "Reclaimed timber sourcing": "Using certified reclaimed wood for feature walls and flooring.",
+    "Low-carbon concrete / stone alternatives": "Specifying geopolymer concrete or recycled aggregate.",
+    "Local supplier sourcing (Asia-based mills)": "Reducing freight emissions by sourcing within the APAC region.",
+    "LED retrofit + controls": "Upgrading all base and display lighting to high-efficiency LEDs with occupancy sensors.",
+    "Recyclable mannequins (recycled polystyrene)": "Switching to mannequins made from post-consumer recycled materials.",
+    "Material passport for top 20 SKUs": "Digital documentation of material composition for high-impact fixtures.",
+    "Standardized reusable VM kits": "Pre-designed, modular visual merchandising kits deployable across multiple cities.",
+    "Multi-city event set reuse": "Routing campaign sets sequentially through regional stores rather than single-use.",
+    "Digital signage replacing printed graphics": "Installing E-ink or LCD screens for promotional content.",
+    "Corporate power purchase agreements": "Long-term contracts for renewable energy to cover boutique consumption.",
+    "Unbundled RECs / green tariffs": "Purchasing renewable energy certificates to offset grid electricity.",
+    "Leak detection & preventive maintenance": "Regular HVAC and refrigeration audits to prevent high-GWP gas escapes.",
+    "Segregated waste streams at store level": "Providing separate bins for cardboard, plastic, and general waste.",
+    "Reduce packaging mass (thinner bags, boxes)": "Lightweighting retail packaging without compromising brand luxury perception.",
+    "Modal shift air → sea freight": "Transitioning non-urgent fixture and VM shipments from air to ocean freight.",
+    "Fixture refurbishment programme": "In-house or contracted repair of damaged displays rather than replacement.",
 }
 
 FIXTURE_MASS_KG = {
