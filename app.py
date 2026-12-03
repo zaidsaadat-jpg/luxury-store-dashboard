@@ -20,6 +20,12 @@ P = {
     "sage": "#3D5A4A", "green": "#2E4A3A", "grey": "#8A8A8A",
     "oxblood": "#6B2C2C", "grid": "#E8E5E0",
 }
+
+COUNTRY_COLORS = {
+    "Hong Kong": "#4E79A7", "Singapore": "#F28E2B",
+    "Korea": "#76B7B2", "China": "#59A14F"
+}
+
 CHART_HEIGHT = 480
 CHART_MARGIN = dict(t=40, b=40, l=10, r=10)
 
@@ -93,6 +99,7 @@ def _rebuild_derived():
             remaining += baseline * (1 - r)
         plan[y] = remaining
     C.PLAN_TRAJECTORY = plan
+
     out = {d: {} for d in C.DRIVER_TO_STAGE}
     for y in range(C.BASELINE_YEAR + 1, C.TARGET_YEAR + 1):
         for stage, baseline in lca.items():
@@ -157,6 +164,31 @@ def _driver_annual_for_scenario(scenario_name, countries):
                 out[drv][y] = out[drv].get(y, 0.0) + inc * share * cf
     return out
 
+def _get_emissions_by_country(scenario_name, countries):
+    """Calculates baseline and projected emissions broken down by country."""
+    mult = _scenario_multiplier(scenario_name)
+    profile = _scaled_stage_profile(mult)
+    total_base = sum(M["lca_stages"].values())
+    
+    # Calculate baseline share per country based on aggregate COUNTRY_WEIGHTS
+    shares = {}
+    for m in C.MARKETS:
+        w_sum = sum(C.COUNTRY_WEIGHTS[drv].get(m, 0.0) for drv in C.COUNTRY_WEIGHTS)
+        shares[m] = w_sum
+    total_w = sum(shares.values())
+    shares = {m: (w / total_w if total_w else 0.0) for m, w in shares.items()}
+    
+    emissions_by_country = {m: {} for m in countries}
+    for y in range(C.BASELINE_YEAR, C.TARGET_YEAR + 1):
+        remaining_frac = 0.0
+        for stage, baseline in M["lca_stages"].items():
+            r = profile.get(stage, {}).get(y, 0.0)
+            remaining_frac += (baseline / total_base) * (1 - r)
+        for m in countries:
+            emissions_by_country[m][y] = total_base * shares[m] * remaining_frac
+            
+    return emissions_by_country, shares
+
 def _get_selection(key):
     state = st.session_state.get(key)
     if state and isinstance(state, dict):
@@ -212,7 +244,7 @@ def _safe_plotly(fig, key, selection=True):
         st.plotly_chart(fig, key=key, use_container_width=True)
         return None
 
-# --- NAVIGATION (BUTTONS, NO TRAILING SPACES) ---
+# --- NAVIGATION ---
 NAV_ITEMS = [
     ("Views", [
         ("Overview", "Portfolio trajectory & progress"),
@@ -253,26 +285,16 @@ PAGE_HEADLINES = {
 }
 
 INITIATIVE_TO_DRIVER = {}
-for name, _, _, _, _, _ in C.FITOUT_OPPORTUNITIES:
-    INITIATIVE_TO_DRIVER[name] = "Circular fit-out redesign"
-for name, _, _, _, _, _ in C.MODULAR_OPPORTUNITIES:
-    INITIATIVE_TO_DRIVER[name] = "Circular fit-out redesign"
-for name, _, _, _, _, _ in C.LONGEVITY_OPPORTUNITIES:
-    INITIATIVE_TO_DRIVER[name] = "Circular fit-out redesign"
-for name, _, _, _, _, _ in C.SEASONAL_OPPORTUNITIES:
-    INITIATIVE_TO_DRIVER[name] = "VM & seasonal reuse"
-for name, _, _, _, _, _ in C.RENEWABLE_OPPORTUNITIES:
-    INITIATIVE_TO_DRIVER[name] = "Energy & refrigerants"
-for name, _, _, _, _, _ in C.ENERGY_EFFICIENCY_OPPORTUNITIES:
-    INITIATIVE_TO_DRIVER[name] = "Energy & refrigerants"
-for name, _, _, _, _, _ in C.REFRIGERANT_OPPORTUNITIES:
-    INITIATIVE_TO_DRIVER[name] = "Energy & refrigerants"
-for name, _, _, _, _, _ in C.WASTE_OPPORTUNITIES:
-    INITIATIVE_TO_DRIVER[name] = "Waste & packaging"
-for name, _, _, _, _, _ in C.PACKAGING_OPPORTUNITIES:
-    INITIATIVE_TO_DRIVER[name] = "Waste & packaging"
-for name, _, _, _, _, _ in C.LOGISTICS_OPPORTUNITIES:
-    INITIATIVE_TO_DRIVER[name] = "Logistics optimization"
+for name, _, _, _, _, _ in C.FITOUT_OPPORTUNITIES: INITIATIVE_TO_DRIVER[name] = "Circular fit-out redesign"
+for name, _, _, _, _, _ in C.MODULAR_OPPORTUNITIES: INITIATIVE_TO_DRIVER[name] = "Circular fit-out redesign"
+for name, _, _, _, _, _ in C.LONGEVITY_OPPORTUNITIES: INITIATIVE_TO_DRIVER[name] = "Circular fit-out redesign"
+for name, _, _, _, _, _ in C.SEASONAL_OPPORTUNITIES: INITIATIVE_TO_DRIVER[name] = "VM & seasonal reuse"
+for name, _, _, _, _, _ in C.RENEWABLE_OPPORTUNITIES: INITIATIVE_TO_DRIVER[name] = "Energy & refrigerants"
+for name, _, _, _, _, _ in C.ENERGY_EFFICIENCY_OPPORTUNITIES: INITIATIVE_TO_DRIVER[name] = "Energy & refrigerants"
+for name, _, _, _, _, _ in C.REFRIGERANT_OPPORTUNITIES: INITIATIVE_TO_DRIVER[name] = "Energy & refrigerants"
+for name, _, _, _, _, _ in C.WASTE_OPPORTUNITIES: INITIATIVE_TO_DRIVER[name] = "Waste & packaging"
+for name, _, _, _, _, _ in C.PACKAGING_OPPORTUNITIES: INITIATIVE_TO_DRIVER[name] = "Waste & packaging"
+for name, _, _, _, _, _ in C.LOGISTICS_OPPORTUNITIES: INITIATIVE_TO_DRIVER[name] = "Logistics optimization"
 
 # --- STATIC CALCULATIONS ---
 area = calc.calc_floor_area()
@@ -317,8 +339,7 @@ def _initiative_gantt(opportunities, country_filter, key_suffix, scenario_name):
         imp_sc = impact * mult
         start_c = max(C.BASELINE_YEAR, start + chosen_offset)
         end_c = min(C.TARGET_YEAR, end + chosen_offset)
-        if end_c < start_c:
-            end_c = start_c
+        if end_c < start_c: end_c = start_c
         duration = end_c - start_c + 1
         annual = imp_sc / duration if duration else 0.0
         desc = C.INITIATIVE_DESCRIPTIONS.get(name, "No description available.")
@@ -362,7 +383,7 @@ def _initiative_gantt(opportunities, country_filter, key_suffix, scenario_name):
         margin=dict(t=20, b=40, l=10, r=10),
     )
     st.plotly_chart(fig, use_container_width=True, key=f"gantt_{key_suffix}")
-    st.caption(f"Timing: {offset_label}. Impact scaled to scenario **{scenario_name}** (×{mult:.2f}).")
+    st.caption(f"Timing: {offset_label}. Impact scaled to scenario {scenario_name} (×{mult:.2f}).")
     st.dataframe(gdf.round(1).drop(columns=["Description"]), use_container_width=True, hide_index=True)
 
 def render_opportunity_tab(opportunities, scope_area_key, title, intro, country_filter, key_suffix, scenario_name):
@@ -408,7 +429,6 @@ def render_opportunity_tab(opportunities, scope_area_key, title, intro, country_
         }
         opp_rows.append(row)
     opp_df = pd.DataFrame(opp_rows)
-
     status_colors = {"Acted": P["green"], "In progress": P["gold"], "Opportunity": P["oxblood"]}
     c_a, c_b = st.columns([2, 1])
     with c_a:
@@ -441,14 +461,13 @@ def render_opportunity_tab(opportunities, scope_area_key, title, intro, country_
 # --- SIDEBAR NAVIGATION (BUTTONS ONLY) ---
 with st.sidebar:
     st.markdown("## Navigation")
-    
     if "current_page" not in st.session_state:
         st.session_state.current_page = "Overview"
     if "show_business_case" not in st.session_state:
         st.session_state.show_business_case = False
     if "selected_initiative_for_bc" not in st.session_state:
         st.session_state.selected_initiative_for_bc = None
-    
+
     for category, items in NAV_ITEMS:
         st.markdown(f'<div class="nav-category">{category}</div>', unsafe_allow_html=True)
         for page_name, page_desc in items:
@@ -465,12 +484,10 @@ with st.sidebar:
                     st.session_state.current_page = page_name
                     st.session_state.show_business_case = False
                     st.rerun()
-    
+
     st.divider()
-    
     if "scenario" not in st.session_state:
         st.session_state.scenario = C.DEFAULT_SCENARIO
-    
     st.markdown('<div class="nav-category">Scenario</div>', unsafe_allow_html=True)
     st.radio(
         "Scenario", list(M["scenario_multipliers"].keys()),
@@ -478,7 +495,6 @@ with st.sidebar:
         key="scenario_radio", label_visibility="collapsed",
         on_change=lambda: st.session_state.update(scenario=st.session_state.scenario_radio),
     )
-    
     st.divider()
     st.markdown("**Baseline framework**")
     st.caption(f"1.5°C-aligned retail pathway\nBase year {C.BASELINE_YEAR}\n−50% by 2030 · −70% by {C.TARGET_YEAR} · −90% by {C.LONG_TERM_YEAR}")
@@ -513,12 +529,13 @@ if st.session_state.show_business_case and st.session_state.selected_initiative_
         C.REFRIGERANT_OPPORTUNITIES + C.WASTE_OPPORTUNITIES + C.PACKAGING_OPPORTUNITIES +
         C.LOGISTICS_OPPORTUNITIES
     )
+    
     init_details = None
     for name, impact, effort_tuple, status, start, end in all_opps:
         if name == initiative_name:
             init_details = {"name": name, "impact": impact, "effort": effort_tuple, "status": status, "start": start, "end": end}
             break
-    
+            
     if init_details:
         st.markdown(f"**Driver:** {driver_page}  \n**Scope:** {scope}  \n**Status:** {init_details['status']}  \n**Timeline:** {init_details['start']}–{init_details['end']}  \n**Total Impact:** {init_details['impact']:,.0f} tCO₂e  \n**Effort Score:** {calc.effort_composite(init_details['effort']):.1f}/5")
         st.divider()
@@ -527,70 +544,63 @@ if st.session_state.show_business_case and st.session_state.selected_initiative_
         st.divider()
         st.markdown("### Business Case Summary")
         st.markdown(f"""
-**Why this initiative reduces CO₂ emissions:**
-
-This initiative targets the **{driver_page}** driver, which contributes to **{scope}** emissions. 
+**Why this initiative reduces CO₂ emissions:**  
+This initiative targets the {driver_page} driver, which contributes to {scope} emissions.  
 By implementing {initiative_name.lower()}, we reduce the carbon footprint associated with {description.lower()}
 
-**Key benefits:**
-- Direct CO₂ reduction of {init_details['impact']:,.0f} tCO₂e over the initiative timeline
-- Alignment with 2035 reduction targets
-- Potential for scalability across markets
+**Key benefits:**  
+- Direct CO₂ reduction of {init_details['impact']:,.0f} tCO₂e over the initiative timeline  
+- Alignment with 2035 reduction targets  
+- Potential for scalability across markets  
 
-**Implementation considerations:**
-- Effort score: {calc.effort_composite(init_details['effort']):.1f}/5 (average of 5 dimensions)
-- Timeline: {init_details['end'] - init_details['start'] + 1} years
-- Status: {init_details['status']}
-        """)
+**Implementation considerations:**  
+- Effort score: {calc.effort_composite(init_details['effort']):.1f}/5 (average of 5 dimensions)  
+- Timeline: {init_details['end'] - init_details['start'] + 1} years  
+- Status: {init_details['status']}  
+""")
         st.divider()
         if st.button(f"View {driver_page} details →", key="view_driver_from_bc"):
             st.session_state.current_page = driver_page
             st.session_state.show_business_case = False
             st.rerun()
 
+# --- OVERVIEW PAGE ---
 elif active == "Overview":
     st.subheader("Absolute emissions trajectory, 2021–2035")
+    country_filter = st.multiselect("Markets in scope", options=C.MARKETS, default=C.MARKETS, key="countries_ov") or C.MARKETS
     
-    country_filter = st.multiselect("Markets in scope", options=C.MARKETS, default=C.MARKETS, key="countries") or C.MARKETS
-
-    cov = calc.coverage_factor(country_filter)
-    plan = _plan_for(scenario)
-    emissions = {y: plan[y] * cov for y in plan}
-    years = sorted(emissions.keys())
+    emissions_by_country, shares = _get_emissions_by_country(scenario, country_filter)
+    years = sorted(emissions_by_country[country_filter[0]].keys())
     years_str = [str(y) for y in years]
-
+    
+    total_emissions = {y: sum(emissions_by_country[m][y] for m in country_filter) for y in years}
+    base_v = sum(M["lca_stages"].values()) * sum(shares[m] for m in country_filter)
+    end_v = total_emissions[C.TARGET_YEAR]
+    pct = (1 - end_v / base_v) * 100 if base_v else 0.0
+    
     drv_cum = _driver_cumulative_for_scenario(scenario, country_filter)
     cum_avoided = _cumulative_avoided_from_drivers(drv_cum)
-
-    base_v = sum(M["lca_stages"].values()) * cov
-    end_v = emissions[C.TARGET_YEAR]
-    pct = (1 - end_v / base_v) * 100 if base_v else 0.0
-
+    
     intensity = calc.calc_intensity_metrics(country_filter, list(C.STORE_ARCHETYPES.keys()))
-
     k1, k2, k3, k4, k5 = st.columns(5)
     k1.metric(f"{C.BASELINE_YEAR} baseline", f"{base_v:,.1f} tCO₂e")
     k2.metric(f"{C.TARGET_YEAR} projected", f"{end_v:,.1f} tCO₂e")
     k3.metric("Cumulative avoided", f"{cum_avoided:,.1f} tCO₂e")
     k4.metric("Reduction vs baseline", f"−{pct:.1f}%")
     k5.metric("Boutiques in scope", f"{intensity['total_stores']}")
-
     st.caption(f"Portfolio in scope: {intensity['total_stores']} boutiques · {intensity['total_m2']:,.1f} m² · Markets: {', '.join(country_filter)}")
 
     # --- PROGRESS TRACKING (GAUGE ONLY) ---
     st.markdown("### Progress Tracking")
     st.caption(f"Current status for selected markets: {', '.join(country_filter)}")
-    
-    current_year_emissions = emissions.get(C.CURRENT_YEAR, base_v)
+    current_year_emissions = total_emissions.get(C.CURRENT_YEAR, base_v)
     progress_pct = ((base_v - current_year_emissions) / (base_v - end_v) * 100) if (base_v - end_v) > 0 else 0
     progress_pct = min(100, max(0, progress_pct))
-    
     years_elapsed = C.CURRENT_YEAR - C.BASELINE_YEAR
     total_years = C.TARGET_YEAR - C.BASELINE_YEAR
     expected_progress = (years_elapsed / total_years) * 100
     
     progress_col1, progress_col2 = st.columns([1, 1])
-    
     with progress_col1:
         fig_gauge = go.Figure(go.Indicator(
             mode="gauge+number", value=progress_pct,
@@ -611,7 +621,7 @@ elif active == "Overview":
         fig_gauge.update_layout(height=280, margin=dict(t=60, b=20, l=20, r=20), paper_bgcolor="rgba(0,0,0,0)")
         st.plotly_chart(fig_gauge, use_container_width=True, key="progress_gauge")
         st.caption(f"Gold line = planned progress ({expected_progress:.1f}%)")
-    
+        
     with progress_col2:
         all_initiatives = (
             C.FITOUT_OPPORTUNITIES + C.MODULAR_OPPORTUNITIES + C.LONGEVITY_OPPORTUNITIES +
@@ -623,7 +633,6 @@ elif active == "Overview":
         for _, _, _, status, _, _ in all_initiatives:
             status_counts[status] = status_counts.get(status, 0) + 1
         total_init = sum(status_counts.values())
-        
         st.markdown("**Initiative Status**")
         status_df = pd.DataFrame({
             "Status": list(status_counts.keys()),
@@ -631,13 +640,11 @@ elif active == "Overview":
             "Percentage": [f"{(v/total_init*100):.0f}%" for v in status_counts.values()]
         })
         st.dataframe(status_df, use_container_width=True, hide_index=True)
-        
         if st.button("View Initiative Status Page", key="view_init_status"):
             st.session_state.current_page = "Initiative Status"
             st.rerun()
 
     st.divider()
-
     if "view_mode" not in st.session_state:
         st.session_state.view_mode = "trajectory"
     if "detail_year" not in st.session_state:
@@ -645,44 +652,41 @@ elif active == "Overview":
 
     mode_labels = ["Trajectory", "Monthly detail", "Cumulative by driver"]
     mode_keys = ["trajectory", "detail", "cumulative"]
-
     st.radio("Chart view", mode_labels, index=mode_keys.index(st.session_state.view_mode),
              horizontal=True, key="view_widget", label_visibility="collapsed",
              on_change=lambda: st.session_state.update(view_mode=mode_keys[mode_labels.index(st.session_state.view_widget)]))
 
     if st.session_state.view_mode == "trajectory":
         fig = go.Figure()
+        # Stacked bar chart by country
+        for m in country_filter:
+            fig.add_trace(go.Bar(
+                x=years_str, y=[emissions_by_country[m][y] for y in years],
+                name=f"Emissions - {m}", marker_color=COUNTRY_COLORS.get(m, P["sage"]),
+                hovertemplate="%{x}<br>" + m + ": %{y:,.1f} tCO₂e/yr<extra></extra>",
+            ))
         
-        # Bar chart for annual emissions (left y-axis)
-        fig.add_trace(go.Bar(
-            x=years_str, y=[emissions[y] for y in years],
-            name="Projected annual emissions",
-            marker_color=P["sage"], marker_line_color=P["green"], marker_line_width=0.5,
-            hovertemplate="%{x}<br>%{y:,.1f} tCO₂e/yr<extra></extra>",
-        ))
-        
-        # Line chart for cumulative avoided (right y-axis)
+        # Cumulative avoided line overlaid
         cumulative_avoided_by_year = []
         running_total = 0.0
         for y in years:
             if y == C.BASELINE_YEAR:
                 cumulative_avoided_by_year.append(0.0)
             else:
-                running_total += (base_v - emissions[y])
+                running_total += (base_v - total_emissions[y])
                 cumulative_avoided_by_year.append(running_total)
-        
+                
         fig.add_trace(go.Scatter(
             x=years_str, y=cumulative_avoided_by_year,
-            name="Cumulative CO₂ avoided",
+            name="Cumulative CO₂ avoided (Progress)",
             mode="lines+markers",
-            line=dict(color=P["gold"], width=3),
+            line=dict(color=P["gold"], width=3, dash="dash"),
             marker=dict(size=8, color=P["gold"]),
             yaxis="y2",
             hovertemplate="%{x}<br>%{y:,.1f} tCO₂e cumulative avoided<extra></extra>",
         ))
         
-        # Current year line
-        fig.add_vline(x=str(C.CURRENT_YEAR), line_width=2, line_dash="dash", line_color=P["oxblood"])
+        fig.add_vline(x=str(C.CURRENT_YEAR), line_width=2, line_dash="dot", line_color=P["oxblood"])
         fig.add_annotation(
             x=str(C.CURRENT_YEAR), y=1.0, yref="paper",
             text=f"Current ({C.CURRENT_YEAR})", showarrow=False,
@@ -691,9 +695,9 @@ elif active == "Overview":
         
         fig.update_layout(
             height=CHART_HEIGHT, xaxis_title="Year",
-            bargap=0.20, margin=CHART_MARGIN, hovermode="x unified",
+            barmode="stack", bargap=0.20, margin=CHART_MARGIN, hovermode="x unified",
             plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
-            yaxis=dict(title="tCO₂e / yr", gridcolor=P["grid"], tickformat=".1f", fixedrange=True, side="left"),
+            yaxis=dict(title="tCO₂e / yr (Stacked by Market)", gridcolor=P["grid"], tickformat=".1f", fixedrange=True, side="left"),
             yaxis2=dict(
                 title="Cumulative CO₂ avoided (tCO₂e)",
                 overlaying="y", side="right",
@@ -703,14 +707,13 @@ elif active == "Overview":
             xaxis=dict(fixedrange=True),
             legend=dict(orientation="h", y=-0.2, x=0.5, xanchor="center"),
         )
-        
         bar_event = _safe_plotly(fig, key="ov_bar")
         clicked_year = _clicked_value(bar_event, "ov_bar", field="x")
         try:
             clicked_year_int = int(clicked_year) if clicked_year is not None else None
         except (ValueError, TypeError):
             clicked_year_int = None
-        if clicked_year_int and clicked_year_int in emissions:
+        if clicked_year_int and clicked_year_int in emissions_by_country[country_filter[0]]:
             st.session_state.detail_year = clicked_year_int
             st.session_state.view_mode = "detail"
             st.rerun()
@@ -775,7 +778,6 @@ elif active == "Overview":
             _safe_plotly(fig_st, key="ov_cum", selection=False)
 
     st.divider()
-    
     # --- SCOPE BREAKDOWN ---
     st.markdown("### Emissions by Scope")
     scope_totals = {"Scope 1": 0.0, "Scope 1+2": 0.0, "Scope 2": 0.0, "Scope 3": 0.0}
@@ -802,10 +804,8 @@ elif active == "Overview":
     st.markdown("### Cumulative contribution by initiative, 2021–2035")
     c_df = pd.DataFrame(sorted(drv_cum.items(), key=lambda x: -x[1]), columns=["Driver", "tCO2e"]).reset_index(drop=True)
     c_df["Scope"] = c_df["Driver"].map(C.DRIVER_SCOPES)
-
     if "selected_initiative" not in st.session_state:
         st.session_state.selected_initiative = "— Select —"
-
     fig_p = go.Figure(data=[go.Pie(
         labels=c_df["Driver"].tolist(), values=c_df["tCO2e"].tolist(), hole=0.45,
         marker=dict(colors=[C.DRIVER_COLORS[d] for d in c_df["Driver"]], line=dict(color="white", width=2)),
@@ -816,11 +816,12 @@ elif active == "Overview":
     fig_p.update_layout(height=640, showlegend=True, margin=dict(t=30, b=180, l=20, r=20),
                         legend=dict(orientation="h", y=-0.30, x=0.5, xanchor="center", font=dict(size=10)))
     pie_event = _safe_plotly(fig_p, key="ov_pie")
-
+    
     pie_selector_options = ["— Select —"] + c_df["Driver"].tolist()
     default_idx = pie_selector_options.index(st.session_state.selected_initiative) if st.session_state.selected_initiative in pie_selector_options else 0
     st.selectbox("Or select a driver to drill down", pie_selector_options, index=default_idx, key="pie_select",
                  on_change=lambda: st.session_state.update(selected_initiative=st.session_state.pie_select))
+    
     clicked_drv = _clicked_pie_driver(pie_event, "ov_pie", c_df)
     if clicked_drv in C.INITIATIVES and clicked_drv != st.session_state.selected_initiative:
         st.session_state.selected_initiative = clicked_drv
@@ -860,10 +861,10 @@ elif active == "Overview":
     else:
         st.info("Click a slice of the pie (or use the selector above) to drill down.")
 
+# --- INITIATIVE STATUS PAGE ---
 elif active == "Initiative Status":
     st.subheader("Portfolio-Wide Initiative Tracking")
     st.caption("View all initiatives across all drivers, grouped by status. Click 'View Category' to navigate to the detailed driver page, or 'View' to see the business case.")
-    
     all_opportunities = []
     for name, impact, effort, status, start, end in C.FITOUT_OPPORTUNITIES:
         all_opportunities.append((name, impact, effort, status, start, end, "Circular fit-out redesign"))
@@ -885,21 +886,17 @@ elif active == "Initiative Status":
         all_opportunities.append((name, impact, effort, status, start, end, "Waste & packaging"))
     for name, impact, effort, status, start, end in C.LOGISTICS_OPPORTUNITIES:
         all_opportunities.append((name, impact, effort, status, start, end, "Logistics optimization"))
-    
+
     status_filter = st.multiselect("Filter by status", options=["Acted", "In progress", "Opportunity"],
                                     default=["Acted", "In progress", "Opportunity"], key="init_status_filter")
-    
     for status in ["Acted", "In progress", "Opportunity"]:
         if status not in status_filter:
             continue
-        
         status_initiatives = [(name, impact, effort, st_start, end, driver) 
                               for name, impact, effort, st_status, st_start, end, driver in all_opportunities 
                               if st_status == status]
-        
         if status_initiatives:
             st.markdown(f"### {status} ({len(status_initiatives)} initiatives)")
-            
             for name, impact, effort_tuple, start, end, driver in status_initiatives:
                 with st.container():
                     st.markdown('<div class="initiative-card">', unsafe_allow_html=True)
@@ -926,20 +923,21 @@ elif active == "Initiative Status":
                             st.rerun()
                     st.markdown('</div>', unsafe_allow_html=True)
 
+# --- CIRCULARITY PAGE ---
 elif active == "Circularity":
     st.subheader("Physical circularity metrics")
     filter_col1, filter_col2 = st.columns(2)
     with filter_col1:
-        country_filter = st.multiselect("Markets in scope", options=C.MARKETS, default=C.MARKETS, key="countries") or C.MARKETS
+        country_filter = st.multiselect("Markets in scope", options=C.MARKETS, default=C.MARKETS, key="countries_circ") or C.MARKETS
     with filter_col2:
         archetype_filter = st.multiselect("Store archetypes in scope", options=list(C.STORE_ARCHETYPES.keys()),
                                           default=list(C.STORE_ARCHETYPES.keys()), key="archetypes") or list(C.STORE_ARCHETYPES.keys())
-
+    
     circ = calc.calc_circularity_metrics(country_filter, archetype_filter, sc_mult)
     baseline_mcr = circ["material_circularity_rate_pct"] * 0.4
     baseline_arr = circ["asset_retention_rate_pct"] * 0.5
     baseline_div = circ["diversion_tonnes"] * 0.5
-
+    
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("Material Circularity Rate (2035)", f"{circ['material_circularity_rate_pct']:.1f}%",
               delta=f"+{circ['material_circularity_rate_pct'] - baseline_mcr:.1f}% vs baseline", delta_color="normal")
@@ -948,9 +946,8 @@ elif active == "Circularity":
     k3.metric("Diversion (2035)", f"{circ['diversion_tonnes']:,.1f} t",
               delta=f"+{circ['diversion_tonnes'] - baseline_div:,.1f} t vs baseline", delta_color="normal")
     k4.metric("Landfill (2035)", f"{circ['landfill_tonnes']:,.1f} t")
-
+    
     st.info("**Linkage to Carbon Metrics:** The physical mass diverted from landfill here directly reduces the 'End of life (waste, take-back)' (Scope 3, Cat 5) and 'Store fit-out & construction' (Scope 3, Cat 2) emissions shown on the **Overview** and **LCA Index** pages.")
-
     st.divider()
     st.markdown("### Material mass in scope, 2021–2035")
     mass_data = pd.DataFrame({"Stream": ["Fixtures", "VM assets", "Packaging"],
@@ -968,6 +965,7 @@ elif active == "Circularity":
         fig_div.update_layout(height=380, title=f"End-of-life split ({circ['diversion_rate_pct']:.1f}% diversion)")
         st.plotly_chart(fig_div, use_container_width=True, key="circ_div")
 
+# --- LCA INDEX PAGE ---
 elif active == "LCA Index":
     st.subheader("End-to-end lifecycle and value chain")
     lca_countries = st.multiselect("Markets in scope (LCA view)", options=C.MARKETS, default=C.MARKETS, key="lca_countries") or C.MARKETS
@@ -980,7 +978,7 @@ elif active == "LCA Index":
         r35 = profile.get(stage, {}).get(C.TARGET_YEAR, 0.0)
         stage_2035[stage] = base * (1 - r35)
     total_2035 = sum(stage_2035.values())
-
+    
     st.markdown("### Step 1 — Five value-chain stages")
     ribbon_cols = st.columns(len(VALUE_CHAIN))
     for i, stage in enumerate(VALUE_CHAIN):
@@ -991,6 +989,7 @@ elif active == "LCA Index":
         with ribbon_cols[i]:
             st.markdown(f'<div class="vc-stage"><div class="title">{stage["title"]}</div><div class="desc">{stage["desc"]}</div><div class="metric">{stage_em:,.1f} tCO₂e</div><div class="sub">baseline · planned 2035: {stage_pl:,.1f} (−{red_pct:.1f}%)</div><div class="driver">Contains LCA stage(s):<br>· {lca_list}</div></div>', unsafe_allow_html=True)
 
+# --- DRIVER PAGES ---
 elif active in ["Circular fit-out redesign", "VM & seasonal reuse", "Energy & refrigerants", "Waste & packaging", "Logistics optimization"]:
     country_filter = st.multiselect("Markets in scope", options=C.MARKETS, default=C.MARKETS, key=f"{active.lower().replace(' ', '_')}_countries") or C.MARKETS
     
@@ -1006,10 +1005,10 @@ elif active in ["Circular fit-out redesign", "VM & seasonal reuse", "Energy & re
             scope_key = driver_pick
             title_suffix = driver_pick
         render_opportunity_tab(current_opps, scope_key, f"Capital goods — {title_suffix}", f"Item scope, initiatives, Gantt. Scenario {scenario} (×{sc_mult:.2f}).", country_filter, f"cap_{title_suffix[:6]}", scenario)
-    
+        
     elif active == "VM & seasonal reuse":
         render_opportunity_tab(C.SEASONAL_OPPORTUNITIES, "VM & seasonal reuse", "VM & seasonal reuse", f"Highest-velocity carbon source. Scenario {scenario} (×{sc_mult:.2f}).", country_filter, "vm", scenario)
-    
+        
     elif active == "Energy & refrigerants":
         driver_pick = st.selectbox("Driver in this category", ["All", "Renewable electricity transition", "Energy efficiency (LED/HVAC)", "Refrigerant management"], index=0, key="energy_driver_pick")
         if driver_pick == "All":
@@ -1022,7 +1021,7 @@ elif active in ["Circular fit-out redesign", "VM & seasonal reuse", "Energy & re
             scope_key = driver_pick
             title_suffix = driver_pick
         render_opportunity_tab(current_opps, scope_key, f"Scope 1+2 — {title_suffix}", f"Item scope, initiatives, Gantt. Scenario {scenario} (×{sc_mult:.2f}).", country_filter, f"energy_{title_suffix[:6]}", scenario)
-    
+        
     elif active == "Waste & packaging":
         driver_pick = st.selectbox("Driver in this category", ["All", "Waste diversion", "Packaging circularity"], index=0, key="waste_driver_pick")
         if driver_pick == "All":
@@ -1035,10 +1034,11 @@ elif active in ["Circular fit-out redesign", "VM & seasonal reuse", "Energy & re
             scope_key = driver_pick
             title_suffix = driver_pick
         render_opportunity_tab(current_opps, scope_key, title_suffix, f"Item scope, initiatives, Gantt. Scenario {scenario} (×{sc_mult:.2f}).", country_filter, f"waste_{title_suffix[:6]}", scenario)
-    
+        
     elif active == "Logistics optimization":
         render_opportunity_tab(C.LOGISTICS_OPPORTUNITIES, "Logistics optimization", "Logistics optimization", f"Freight and reverse-logistics scope. Scenario {scenario} (×{sc_mult:.2f}).", country_filter, "log", scenario)
 
+# --- REGULATIONS PAGE ---
 elif active == "Regulations":
     st.subheader("Regulations in scope")
     in_effect = [r for r in C.REGULATIONS if r.get("status") == "In effect"]
@@ -1048,20 +1048,21 @@ elif active == "Regulations":
         reg_df = pd.DataFrame(in_effect)
         if not reg_df.empty:
             jurisdiction_filter = st.multiselect("Filter by jurisdiction", options=sorted(reg_df["jurisdiction"].unique().tolist()),
-                                                  default=sorted(reg_df["jurisdiction"].unique().tolist()), key="reg_j_filter_1")
+                                                 default=sorted(reg_df["jurisdiction"].unique().tolist()), key="reg_j_filter_1")
             reg_df = reg_df[reg_df["jurisdiction"].isin(jurisdiction_filter)].reset_index(drop=True)
             st.dataframe(reg_df, use_container_width=True, hide_index=True)
     with tab2:
         reg_df_f = pd.DataFrame(future)
         if not reg_df_f.empty:
             jurisdiction_filter_f = st.multiselect("Filter by jurisdiction", options=sorted(reg_df_f["jurisdiction"].unique().tolist()),
-                                                    default=sorted(reg_df_f["jurisdiction"].unique().tolist()), key="reg_j_filter_2")
+                                                   default=sorted(reg_df_f["jurisdiction"].unique().tolist()), key="reg_j_filter_2")
             reg_df_f = reg_df_f[reg_df_f["jurisdiction"].isin(jurisdiction_filter_f)].reset_index(drop=True)
             st.dataframe(reg_df_f, use_container_width=True, hide_index=True)
 
+# --- DATA INPUTS PAGE ---
 elif active == "Data Inputs":
     st.subheader("Data inputs — editable assumptions")
-    st.caption("Edit any value below and click **Apply to model**. Edits are session-only.")
+    st.caption("Edit any value below and click 'Apply to model'. Edits are session-only.")
     st.markdown("### 1. LCA stage baselines (tCO₂e/yr)")
     lca_df = pd.DataFrame({"LCA stage": list(M["lca_stages"].keys()), "Baseline (tCO₂e)": [round(v, 1) for v in M["lca_stages"].values()]})
     edited_lca = st.data_editor(lca_df, num_rows="fixed", use_container_width=True, key="edit_lca")
@@ -1073,20 +1074,19 @@ elif active == "Data Inputs":
         st.success("Model updated.")
         st.rerun()
 
+# --- METHOD PAGE ---
 elif active == "Method":
     st.subheader("About this draft")
     st.markdown(f"""
-**Baseline framework:** 1.5°C-aligned retail pathway, {C.BASELINE_YEAR} base year.
+**Baseline framework:** 1.5°C-aligned retail pathway, {C.BASELINE_YEAR} base year.  
+**Targets applied:** −50% by 2030 · −70% by {C.TARGET_YEAR} · −90% by {C.LONG_TERM_YEAR}  
 
-**Targets applied:** −50% by 2030 · −70% by {C.TARGET_YEAR} · −90% by {C.LONG_TERM_YEAR}
+**Boundary — what is in scope:** store infrastructure, VM, operations, and packaging.  
+**Boundary — what is NOT in scope:** sold merchandise (apparel, leather goods, watches/jewelry).  
 
-**Boundary — what is in scope:** store infrastructure, VM, operations, and packaging.
-**Boundary — what is NOT in scope:** sold merchandise (apparel, leather goods, watches/jewelry).
-
-**Scenarios:** Low ×0.75 · Baseline ×1.00 · High ×1.20 (relative to stage reduction curves).
+**Scenarios:** Low ×0.75 · Baseline ×1.00 · High ×1.20 (relative to stage reduction curves).  
 """)
     st.markdown("### Scope glossary")
     for scope, definition in C.SCOPE_DEFINITIONS.items():
-        st.markdown(f"**{scope}** — {definition}")
-
-st.caption("Built with Streamlit + Plotly. All figures modeled — replace before external use.")
+        st.markdown(f"{scope} — {definition}")
+    st.caption("Built with Streamlit + Plotly. All figures modeled — replace before external use.")
