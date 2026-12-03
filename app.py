@@ -899,18 +899,28 @@ elif active == "Initiative Status":
     st.subheader("Portfolio-Wide Initiative Tracking")
     st.caption("View all initiatives across all drivers, grouped by status. Click 'View Category' to navigate to the detailed driver page, or 'View' to see the business case.")
     
-    all_opportunities = (
-        [(name, impact, effort, status, start, end, "Circular fit-out redesign") for name, impact, effort, status, start, end in C.FITOUT_OPPORTUNITIES] +
-        [(name, impact, effort, status, start, end, "Modular & adaptable design") for name, impact, effort, status, start, end in C.MODULAR_OPPORTUNITIES] +
-        [(name, impact, effort, status, start, end, "Asset longevity & retention") for name, impact, effort, status, start, end in C.LONGEVITY_OPPORTUNITIES] +
-        [(name, impact, effort, status, start, end, "VM & seasonal reuse") for name, impact, effort, status, start, end in C.SEASONAL_OPPORTUNITIES] +
-        [(name, impact, effort, status, start, end, "Renewable electricity transition") for name, impact, effort, status, start, end in C.RENEWABLE_OPPORTUNITIES] +
-        [(name, impact, effort, status, start, end, "Energy efficiency (LED/HVAC)") for name, impact, effort, status, start, end in C.ENERGY_EFFICIENCY_OPPORTUNITIES] +
-        [(name, impact, effort, status, start, end, "Refrigerant management") for name, impact, effort, status, start, end in C.REFRIGERANT_OPPORTUNITIES] +
-        [(name, impact, effort, status, start, end, "Waste diversion") for name, impact, effort, status, start, end in C.WASTE_OPPORTUNITIES] +
-        [(name, impact, effort, status, start, end, "Packaging circularity") for name, impact, effort, status, start, end in C.PACKAGING_OPPORTUNITIES] +
-        [(name, impact, effort, status, start, end, "Logistics optimization") for name, impact, effort, status, start, end in C.LOGISTICS_OPPORTUNITIES]
-    )
+    # Build list with driver info (7-element tuples)
+    all_opportunities = []
+    for name, impact, effort, status, start, end in C.FITOUT_OPPORTUNITIES:
+        all_opportunities.append((name, impact, effort, status, start, end, "Circular fit-out redesign"))
+    for name, impact, effort, status, start, end in C.MODULAR_OPPORTUNITIES:
+        all_opportunities.append((name, impact, effort, status, start, end, "Modular & adaptable design"))
+    for name, impact, effort, status, start, end in C.LONGEVITY_OPPORTUNITIES:
+        all_opportunities.append((name, impact, effort, status, start, end, "Asset longevity & retention"))
+    for name, impact, effort, status, start, end in C.SEASONAL_OPPORTUNITIES:
+        all_opportunities.append((name, impact, effort, status, start, end, "VM & seasonal reuse"))
+    for name, impact, effort, status, start, end in C.RENEWABLE_OPPORTUNITIES:
+        all_opportunities.append((name, impact, effort, status, start, end, "Renewable electricity transition"))
+    for name, impact, effort, status, start, end in C.ENERGY_EFFICIENCY_OPPORTUNITIES:
+        all_opportunities.append((name, impact, effort, status, start, end, "Energy efficiency (LED/HVAC)"))
+    for name, impact, effort, status, start, end in C.REFRIGERANT_OPPORTUNITIES:
+        all_opportunities.append((name, impact, effort, status, start, end, "Refrigerant management"))
+    for name, impact, effort, status, start, end in C.WASTE_OPPORTUNITIES:
+        all_opportunities.append((name, impact, effort, status, start, end, "Waste diversion"))
+    for name, impact, effort, status, start, end in C.PACKAGING_OPPORTUNITIES:
+        all_opportunities.append((name, impact, effort, status, start, end, "Packaging circularity"))
+    for name, impact, effort, status, start, end in C.LOGISTICS_OPPORTUNITIES:
+        all_opportunities.append((name, impact, effort, status, start, end, "Logistics optimization"))
     
     status_filter = st.multiselect("Filter by status", options=["Acted", "In progress", "Opportunity"],
                                     default=["Acted", "In progress", "Opportunity"], key="init_status_filter")
@@ -919,7 +929,10 @@ elif active == "Initiative Status":
         if status not in status_filter:
             continue
         
-        status_initiatives = [(name, impact, effort, st_start, end, driver) for name, impact, effort, st_start, end, driver in all_opportunities if st_start == status]
+        # Filter for 7-element tuples
+        status_initiatives = [(name, impact, effort, st_start, end, driver) 
+                              for name, impact, effort, st_status, st_start, end, driver in all_opportunities 
+                              if st_status == status]
         
         if status_initiatives:
             st.markdown(f"### {status} ({len(status_initiatives)} initiatives)")
