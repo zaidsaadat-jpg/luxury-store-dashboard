@@ -446,7 +446,7 @@ def render_opportunity_tab(opportunities, scope_area_key, title, intro, country_
     st.markdown("#### Initiative phasing — Gantt view")
     _initiative_gantt(opportunities, country_filter, key_suffix, scenario_name)
 
-# --- SIDEBAR NAVIGATION WITH CATEGORIES ---
+# --- SIDEBAR NAVIGATION ---
 with st.sidebar:
     st.markdown("## Navigation")
     
@@ -457,25 +457,32 @@ with st.sidebar:
     if "selected_initiative_for_bc" not in st.session_state:
         st.session_state.selected_initiative_for_bc = None
     
-    # Categorized radio buttons
-    for category, pages in NAV_CATEGORIES.items():
-        st.markdown(f'<div class="nav-category">{category}</div>', unsafe_allow_html=True)
-        
-        # Determine which page in this category is currently active
-        current_in_category = st.session_state.current_page if st.session_state.current_page in pages else None
-        default_idx = pages.index(current_in_category) if current_in_category in pages else 0
-        
-        selected = st.radio(
-            category, pages,
-            index=default_idx,
-            key=f"nav_{category}",
-            label_visibility="collapsed",
-        )
-        
-        if selected != st.session_state.current_page:
-            st.session_state.current_page = selected
-            st.session_state.show_business_case = False
-            st.rerun()
+    # Single radio button with all pages, but visually grouped with markdown
+    st.markdown('<div class="nav-category">Views</div>', unsafe_allow_html=True)
+    st.markdown("• Overview  \n• Circularity  \n• LCA Index", unsafe_allow_html=True)
+    
+    st.markdown('<div class="nav-category">Drivers</div>', unsafe_allow_html=True)
+    st.markdown("• Circular fit-out redesign  \n• VM & seasonal reuse  \n• Energy & refrigerants  \n• Waste & packaging  \n• Logistics optimization", unsafe_allow_html=True)
+    
+    st.markdown('<div class="nav-category">Reference</div>', unsafe_allow_html=True)
+    st.markdown("• Regulations  \n• Data Inputs  \n• Method", unsafe_allow_html=True)
+    
+    st.markdown('<div class="nav-category">Tracking</div>', unsafe_allow_html=True)
+    st.markdown("• Initiative Status", unsafe_allow_html=True)
+    
+    st.divider()
+    
+    # Single selectbox for page selection
+    current_page = st.selectbox(
+        "Select page",
+        ALL_PAGES,
+        index=ALL_PAGES.index(st.session_state.current_page) if st.session_state.current_page in ALL_PAGES else 0,
+        key="page_selector",
+    )
+    
+    if current_page != st.session_state.current_page:
+        st.session_state.current_page = current_page
+        st.session_state.show_business_case = False
     
     st.divider()
     
