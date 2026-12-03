@@ -2,24 +2,19 @@
 Modeled assumptions for the first-draft dashboard.
 ALL VALUES ARE TIER 3 ESTIMATES FROM PUBLIC BENCHMARKS.
 """
-
 MARKETS = ["Hong Kong", "Singapore", "Korea", "China"]
-
 STORE_ARCHETYPES = {
     "Flagship": {"avg_gia": 1350, "energy_intensity": 280, "fitout_intensity": 850},
     "Mall boutique": {"avg_gia": 450, "energy_intensity": 260, "fitout_intensity": 750},
     "Travel retail": {"avg_gia": 120, "energy_intensity": 340, "fitout_intensity": 550},
 }
-
 STORE_MIX = {
     "Hong Kong": {"Flagship": 2, "Mall boutique": 4, "Travel retail": 2},
     "Singapore": {"Flagship": 1, "Mall boutique": 2, "Travel retail": 0},
     "Korea": {"Flagship": 1, "Mall boutique": 5, "Travel retail": 2},
     "China": {"Flagship": 3, "Mall boutique": 12, "Travel retail": 3},
 }
-
 STORE_COUNTS = {m: sum(STORE_MIX[m].values()) for m in MARKETS}
-
 total_stores_global = sum(STORE_COUNTS.values())
 if total_stores_global > 0:
     AVG_GIA_M2 = sum(STORE_MIX[m][arch] * STORE_ARCHETYPES[arch]["avg_gia"] for m in MARKETS for arch in STORE_ARCHETYPES) / total_stores_global
@@ -60,7 +55,6 @@ LCA_STAGES = {
     "Maintenance & repair": 300.0,
     "End of life (waste, take-back)": 300.0,
 }
-
 BASELINE_TOTAL_TCO2E = sum(LCA_STAGES.values())
 
 STAGE_REDUCTION_PROFILE = {
@@ -100,7 +94,6 @@ STAGE_DRIVER_MAP = {
     "Maintenance & repair": {"Asset longevity & retention": 1.00},
     "End of life (waste, take-back)": {"Waste diversion": 0.70, "Packaging circularity": 0.30},
 }
-
 DRIVER_SHARE_WITHIN_STAGE = STAGE_DRIVER_MAP
 
 def _plan_from_stages(scenario_multiplier=1.0):
@@ -337,26 +330,79 @@ REGULATIONS = [
 ]
 
 INITIATIVE_DESCRIPTIONS = {
+    # FITOUT_OPPORTUNITIES
     "Design for disassembly (screws, not glue)": "Replacing adhesives with mechanical fasteners to enable end-of-life component recovery.",
     "Modular millwork design": "Standardizing joinery dimensions to allow reconfiguration across different store formats.",
     "Reusable modular partitions": "Demountable wall systems that can be relocated rather than demolished.",
-    "Take-back scheme for fixtures": "Contractual agreements with suppliers to reclaim old fixtures.",
-    "Reclaimed timber sourcing": "Using certified reclaimed wood for feature walls and flooring.",
-    "Low-carbon concrete / stone alternatives": "Specifying geopolymer concrete or recycled aggregate.",
-    "Local supplier sourcing (Asia-based mills)": "Reducing freight emissions by sourcing within the APAC region.",
+    "Take-back scheme for fixtures": "Contractual agreements with suppliers to reclaim old fixtures for refurbishment or recycling.",
+    "Reclaimed timber sourcing": "Using certified reclaimed wood for feature walls and flooring to reduce virgin material demand.",
+    "Low-carbon concrete / stone alternatives": "Specifying geopolymer concrete or recycled aggregate to reduce embodied carbon.",
+    "Local supplier sourcing (Asia-based mills)": "Reducing freight emissions by sourcing materials within the APAC region.",
     "LED retrofit + controls": "Upgrading all base and display lighting to high-efficiency LEDs with occupancy sensors.",
     "Recyclable mannequins (recycled polystyrene)": "Switching to mannequins made from post-consumer recycled materials.",
-    "Material passport for top 20 SKUs": "Digital documentation of material composition for high-impact fixtures.",
+    "Material passport for top 20 SKUs": "Digital documentation of material composition for high-impact fixtures to enable circularity.",
+    
+    # SEASONAL_OPPORTUNITIES
     "Standardized reusable VM kits": "Pre-designed, modular visual merchandising kits deployable across multiple cities.",
-    "Multi-city event set reuse": "Routing campaign sets sequentially through regional stores rather than single-use.",
-    "Digital signage replacing printed graphics": "Installing E-ink or LCD screens for promotional content.",
+    "Multi-city event set reuse": "Routing campaign sets sequentially through regional stores rather than single-use disposal.",
+    "Recycled polystyrene mannequins": "Switching to mannequins manufactured from post-consumer recycled polystyrene.",
+    "Digital signage replacing printed graphics": "Installing E-ink or LCD screens for promotional content to eliminate print waste.",
+    "Reusable window display structures": "Designing modular window display frames that can be reconfigured across seasons.",
+    "Return-and-refurbish scheme for props": "Establishing a closed-loop system where seasonal props are returned, refurbished, and redeployed.",
+    "Fabric banner reuse program": "Collecting, cleaning, and reusing fabric banners across multiple campaigns and store locations.",
+    
+    # RENEWABLE_OPPORTUNITIES
     "Corporate power purchase agreements": "Long-term contracts for renewable energy to cover boutique consumption.",
-    "Unbundled RECs / green tariffs": "Purchasing renewable energy certificates to offset grid electricity.",
+    "Unbundled RECs / green tariffs": "Purchasing renewable energy certificates to offset grid electricity consumption.",
+    "On-site solar (where viable)": "Installing rooftop solar PV systems at flagship locations with suitable roof access.",
+    "Landlord renewable provision (green lease)": "Negotiating green lease clauses requiring landlords to procure renewable energy.",
+    
+    # ENERGY_EFFICIENCY_OPPORTUNITIES
+    "LED base lighting retrofit": "Replacing all halogen and fluorescent base lighting with high-efficiency LED fixtures.",
+    "LED display & track lighting": "Upgrading display and track lighting to LED technology with dimming capabilities.",
+    "HVAC controls & scheduling": "Installing smart HVAC controls with occupancy sensors and time-based scheduling.",
+    "Chiller / AHU equipment upgrades": "Replacing aging chillers and air handling units with high-efficiency models.",
+    "Sub-metering & monitoring": "Deploying sub-meters and energy monitoring systems to track consumption by zone.",
+    
+    # REFRIGERANT_OPPORTUNITIES
     "Leak detection & preventive maintenance": "Regular HVAC and refrigeration audits to prevent high-GWP gas escapes.",
-    "Segregated waste streams at store level": "Providing separate bins for cardboard, plastic, and general waste.",
+    "Low-GWP refrigerant transition (R-32, R-290)": "Transitioning from high-GWP HFC refrigerants to lower-GWP alternatives.",
+    "Equipment replacement cycle": "Aligning refrigeration equipment replacement schedules with low-GWP refrigerant availability.",
+    
+    # WASTE_OPPORTUNITIES
+    "Fixture take-back & reuse programme": "Contractual agreements with suppliers and contractors to reclaim, refurbish, and reuse fixtures.",
+    "Segregated waste streams at store level": "Providing separate bins for cardboard, plastic, and general waste to enable recycling.",
+    "Mannequin refurbishment scheme": "Repairing and repainting damaged mannequins rather than disposing and replacing them.",
+    "Local recycling partner network": "Building a network of certified local recycling partners to ensure proper waste processing.",
+    
+    # PACKAGING_OPPORTUNITIES
     "Reduce packaging mass (thinner bags, boxes)": "Lightweighting retail packaging without compromising brand luxury perception.",
-    "Modal shift air to sea freight": "Transitioning non-urgent fixture and VM shipments from air to ocean freight.",
+    "Recycled / FSC-certified content": "Sourcing packaging materials with post-consumer recycled content or FSC-certified fibers.",
+    "Reusable shopping bags / boxes": "Introducing durable, reusable shopping bags and gift boxes designed for multiple uses.",
+    "Packaging take-back at point of sale": "Offering in-store take-back of packaging materials for recycling or reuse by customers.",
+    "Digital receipts & documentation": "Replacing paper receipts and product documentation with digital alternatives via email or SMS.",
+    
+    # MODULAR_OPPORTUNITIES
+    "Interchangeable wall / display panels": "Designing wall and display panels with standardized connectors for cross-store deployment.",
+    "Standard shelving modules (cross-store)": "Creating a universal shelving system deployable across all boutique formats and regions.",
+    "Demountable partition systems": "Installing partition systems that can be disassembled and relocated without material damage.",
+    "Flexible display tables (configurable)": "Designing display tables with modular components for different merchandising needs.",
+    "Tool-free assembly fixtures": "Developing fixtures that can be assembled and disassembled without specialized tools.",
+    
+    # LONGEVITY_OPPORTUNITIES
     "Fixture refurbishment programme": "In-house or contracted repair of damaged displays rather than replacement.",
+    "Reupholstery & repair (vs replacement)": "Establishing services to reupholster and repair furniture rather than replacing it.",
+    "Cross-store fixture transfers": "Creating a system to transfer fixtures between stores based on demand or format changes.",
+    "Long-term maintenance contracts": "Negotiating extended maintenance contracts with suppliers to ensure optimal condition.",
+    "Take-back at end of first life": "Implementing contractual take-back clauses with suppliers to reclaim fixtures at end-of-life.",
+    
+    # LOGISTICS_OPPORTUNITIES
+    "Modal shift air to sea freight": "Transitioning non-urgent fixture and VM shipments from air to ocean freight.",
+    "Shipment consolidation & load optimization": "Consolidating shipments and optimizing load factors to reduce trips and improve efficiency.",
+    "Regional / local supplier proximity": "Prioritizing suppliers within the APAC region to reduce freight distances.",
+    "Reverse logistics network redesign": "Redesigning the reverse logistics network to optimize collection routes and reduce empty trips.",
+    "Store-to-store transfer optimization": "Optimizing fixture and VM transfers between stores through route planning and load consolidation.",
+    "Low-carbon last-mile (electric vehicles)": "Transitioning last-mile delivery to electric vehicles for urban store replenishment.",
 }
 
 FIXTURE_MASS_KG = {
