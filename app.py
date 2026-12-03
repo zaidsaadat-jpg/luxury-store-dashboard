@@ -64,6 +64,18 @@ st.markdown(
         background: #F0F4F1; border-left: 3px solid #3D5A4A;
         padding: 10px 12px; margin: 4px 0;
     }
+    .scope-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 3px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        margin-right: 4px;
+    }
+    .scope-1 { background: #E8F4F8; color: #2C5F6F; }
+    .scope-2 { background: #FFF4E6; color: #8A6B3D; }
+    .scope-3 { background: #F0F4F1; color: #3D5A4A; }
     </style>
     """,
     unsafe_allow_html=True,
@@ -220,6 +232,19 @@ def _safe_plotly(fig, key, selection=True):
     except TypeError:
         st.plotly_chart(fig, key=key, use_container_width=True)
         return None
+
+# --- LUXURY NAVIGATION ICONS ---
+# Using subtle unicode symbols: ◈ (views), ▸ (projects), ◇ (reference)
+PAGES = [
+    "◈ Overview", "◈ Circularity", "◈ LCA Index",
+    "▸ Circular fit-out redesign", "▸ VM & seasonal reuse",
+    "▸ Energy & refrigerants", "▸ Waste & packaging", "▸ Logistics optimization",
+    "◇ Regulations", "◇ Data Inputs", "◇ Method",
+]
+
+# Map display names to internal keys
+PAGE_KEY_MAP = {p: p.split(" ", 1)[1] for p in PAGES}
+KEY_TO_PAGE_MAP = {v: k for k, v in PAGE_KEY_MAP.items()}
 
 area = calc.calc_floor_area()
 elec = calc.calc_electricity_mwh()
@@ -424,7 +449,6 @@ def render_opportunity_tab(opportunities, scope_area_key, title, intro, country_
         st.markdown("- Top-left — do first\n- Top-right — strategic bets\n"
                     "- Bottom-left — quick wins\n- Bottom-right — deprioritize")
         
-        # REFINEMENT: Boxed Scenario Impact Summary with controlled, compact font size
         with st.container(border=True):
             st.markdown("**Scenario Impact Summary**")
             cols = st.columns(3)
@@ -464,19 +488,13 @@ st.caption(
 )
 st.divider()
 
-PAGES = [
-    "Overview", "Circularity", "LCA Index", "Circular fit-out redesign", "VM & seasonal reuse",
-    "Energy & refrigerants", "Waste & packaging", "Logistics optimization",
-    "Regulations", "Data Inputs", "Method",
-]
-
 if "current_page" not in st.session_state:
     st.session_state.current_page = "Overview"
 if st.session_state.get("_page_last_sync") != st.session_state.current_page:
     st.session_state.pop("page_radio", None)
     st.session_state["_page_last_sync"] = st.session_state.current_page
 
-# --- BEAUTIFIED CONTROL PANEL ---
+# --- BEAUTIFIED CONTROL PANEL WITH LUXURY ICONS ---
 with st.container(border=True):
     ctrl_col1, ctrl_col2 = st.columns([4.5, 1.5])
     with ctrl_col1:
@@ -486,13 +504,14 @@ with st.container(border=True):
             'Navigation</p>', 
             unsafe_allow_html=True
         )
+        current_display_page = KEY_TO_PAGE_MAP.get(st.session_state.current_page, PAGES[0])
         st.radio(
             "Page", PAGES,
-            index=PAGES.index(st.session_state.current_page) if st.session_state.current_page in PAGES else 0,
+            index=PAGES.index(current_display_page) if current_display_page in PAGES else 0,
             horizontal=True, key="page_radio", label_visibility="collapsed",
             on_change=lambda: st.session_state.update(
-                current_page=st.session_state.page_radio,
-                _page_last_sync=st.session_state.page_radio,
+                current_page=PAGE_KEY_MAP[st.session_state.page_radio],
+                _page_last_sync=PAGE_KEY_MAP[st.session_state.page_radio],
             ),
         )
     with ctrl_col2:
@@ -655,7 +674,6 @@ if active == "Overview":
         f"Scenario: **{scenario}** (×{sc_mult:.2f}). Chart sizes unified across views."
     )
     
-    # REFINEMENT: Removed archetype filter from Overview page
     country_filter = st.multiselect(
         "Markets in scope", options=C.MARKETS, default=C.MARKETS, key="countries",
     ) or C.MARKETS
@@ -687,6 +705,76 @@ if active == "Overview":
         f"{intensity['total_m2']:,.1f} m² · "
         f"Intensity metrics normalize across format mix and network changes."
     )
+
+    # --- PROGRESS TRACKING DASHBOARD ---
+    st.markdown("### Progress Tracking")
+    st.caption("Current status of initiatives and trajectory toward 2035 targets.")
+    
+    # Collect all initiatives across all categories
+    all_initiatives = (
+        C.FITOUT_OPPORTUNITIES + C.MODULAR_OPPORTUNITIES + C.LONGEVITY_OPPORTUNITIES +
+        C.SEASONAL_OPPORTUNITIES + C.RENEWABLE_OPPORTUNITIES + C.ENERGY_EFFICIENCY_OPPORTUNITIES +
+        C.REFRIGERANT_OPPORTUNITIES + C.WASTE_OPPORTUNITIES + C.PACKAGING_OPPORTUNITIES +
+        C.LOGISTICS_OPPORTUNITIES
+    )
+    
+    status_counts = {"Acted": 0, "In progress": 0, "Opportunity": 0}
+    for _, _, _, status, _, _ in all_initiatives:
+        status_counts[status] = status_counts.get(status, 0) + 1
+    
+    total_init = sum(status_counts.values())
+    
+    # Progress metrics
+    progress_col1, progress_col2, progress_col3 = st.columns(3)
+    
+    with progress_col1:
+        # Initiative status breakdown
+        status_df = pd.DataFrame({
+            "Status": list(status_counts.keys()),
+            "Count": list(status_counts.values()),
+            "Percentage": [f"{(v/total_init*100):.0f}%" for v in status_counts.values()]
+        })
+        st.markdown("**Initiative Status**")
+        st.dataframe(status_df, use_container_width=True, hide_index=True)
+    
+    with progress_col2:
+        # Progress toward 2035 target
+        current_year_emissions = emissions.get(C.CURRENT_YEAR, base_v)
+        progress_pct = ((base_v - current_year_emissions) / (base_v - end_v) * 100) if (base_v - end_v) > 0 else 0
+        progress_pct = min(100, max(0, progress_pct))
+        
+        st.markdown("**Progress to 2035 Target**")
+        st.progress(progress_pct / 100)
+        st.caption(f"{progress_pct:.1f}% of reduction achieved ({C.BASELINE_YEAR}→{C.CURRENT_YEAR})")
+    
+    with progress_col3:
+        # On-track indicator
+        # Simple logic: if we're ahead of the linear trajectory, we're on track
+        years_elapsed = C.CURRENT_YEAR - C.BASELINE_YEAR
+        total_years = C.TARGET_YEAR - C.BASELINE_YEAR
+        expected_progress = (years_elapsed / total_years) * 100
+        
+        if progress_pct >= expected_progress * 0.9:
+            status_indicator = "🟢 On Track"
+            status_color = "#2E4A3A"
+        elif progress_pct >= expected_progress * 0.7:
+            status_indicator = "🟡 Slightly Behind"
+            status_color = "#B08D57"
+        else:
+            status_indicator = "🔴 At Risk"
+            status_color = "#6B2C2C"
+        
+        st.markdown("**Trajectory Status**")
+        st.markdown(
+            f"<div style='padding: 12px; background: #FAF8F4; border-left: 4px solid {status_color}; border-radius: 4px;'>"
+            f"<div style='font-size: 1.1rem; font-weight: 600; color: {status_color};'>{status_indicator}</div>"
+            f"<div style='font-size: 0.75rem; color: #6B6B6B; margin-top: 4px;'>"
+            f"Expected: {expected_progress:.1f}% · Actual: {progress_pct:.1f}%</div>"
+            f"</div>",
+            unsafe_allow_html=True
+        )
+
+    st.divider()
 
     if "view_mode" not in st.session_state:
         st.session_state.view_mode = "trajectory"
@@ -723,6 +811,19 @@ if active == "Overview":
             marker_color=P["sage"], marker_line_color=P["green"], marker_line_width=0.5,
             hovertemplate="%{x}<br>%{y:,.1f} tCO₂e<br><i>Click for monthly detail</i><extra></extra>",
         ))
+        
+        # --- ADD CURRENT YEAR LINE ---
+        fig.add_vline(
+            x=str(C.CURRENT_YEAR),
+            line_width=2,
+            line_dash="dash",
+            line_color=P["oxblood"],
+            annotation_text=f"Current ({C.CURRENT_YEAR})",
+            annotation_position="top right",
+            annotation_font_size=11,
+            annotation_font_color=P["oxblood"],
+        )
+        
         fig.update_layout(
             height=CHART_HEIGHT, yaxis_title="tCO₂e / yr", xaxis_title="Year",
             bargap=0.20, margin=CHART_MARGIN, hovermode="x unified",
@@ -826,16 +927,62 @@ if active == "Overview":
                 customdata=stack_df[["tCO2e", "Share %"]].round(1).values,
             )
             fig_st.update_layout(
-                height=CHART_HEIGHT, margin=dict(t=40, b=140, l=10, r=10),
+                height=CHART_HEIGHT, margin=dict(t=40, b=200, l=10, r=10),
                 xaxis=dict(title="Year", type="category", fixedrange=True),
                 yaxis=dict(title="% of year's avoided", gridcolor=P["grid"],
                            range=[0, 100], fixedrange=True),
                 showlegend=True,
-                legend=dict(orientation="h", y=-0.28, x=0, font=dict(size=9)),
+                legend=dict(orientation="h", y=-0.40, x=0.5, xanchor="center", font=dict(size=9), itemwidth=30),
                 plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
                 bargap=0.15, barnorm="percent",
             )
             _safe_plotly(fig_st, key="ov_cum", selection=False)
+
+    st.divider()
+    
+    # --- SCOPE BREAKDOWN VISUALIZATION ---
+    st.markdown("### Emissions by Scope")
+    st.caption("Breakdown of cumulative avoided emissions by GHG Protocol scope.")
+    
+    scope_totals = {"Scope 1": 0.0, "Scope 1+2": 0.0, "Scope 2": 0.0, "Scope 3": 0.0}
+    for drv, val in drv_cum.items():
+        scope = C.DRIVER_SCOPES.get(drv, "Scope 3")
+        if "Scope 1+2" in scope:
+            scope_totals["Scope 1+2"] += val
+        elif "Scope 1" in scope and "Scope 2" not in scope:
+            scope_totals["Scope 1"] += val
+        elif "Scope 2" in scope and "Scope 1" not in scope:
+            scope_totals["Scope 2"] += val
+        else:
+            scope_totals["Scope 3"] += val
+    
+    scope_df = pd.DataFrame({
+        "Scope": list(scope_totals.keys()),
+        "tCO₂e": list(scope_totals.values()),
+    })
+    scope_df = scope_df[scope_df["tCO₂e"] > 0]
+    
+    if not scope_df.empty:
+        scope_colors = {
+            "Scope 1": "#76B7B2",
+            "Scope 1+2": "#F28E2B",
+            "Scope 2": "#4E79A7",
+            "Scope 3": "#59A14F",
+        }
+        fig_scope = px.pie(
+            scope_df, names="Scope", values="tCO₂e",
+            color="Scope", color_discrete_map=scope_colors,
+            hole=0.4,
+        )
+        fig_scope.update_traces(textinfo="label+percent", textposition="outside")
+        fig_scope.update_layout(
+            height=400,
+            showlegend=True,
+            margin=dict(t=30, b=30, l=30, r=30),
+            paper_bgcolor="rgba(0,0,0,0)",
+            legend=dict(orientation="h", y=-0.1, x=0.5, xanchor="center"),
+        )
+        st.plotly_chart(fig_scope, use_container_width=True, key="scope_breakdown")
 
     st.divider()
     st.markdown("### Cumulative contribution by initiative, 2021–2035")
@@ -843,6 +990,9 @@ if active == "Overview":
         sorted(drv_cum.items(), key=lambda x: -x[1]),
         columns=["Driver", "tCO2e"],
     ).reset_index(drop=True)
+    
+    # Add scope column
+    c_df["Scope"] = c_df["Driver"].map(C.DRIVER_SCOPES)
 
     if "selected_initiative" not in st.session_state:
         st.session_state.selected_initiative = "— Select —"
@@ -865,10 +1015,19 @@ if active == "Overview":
         sort=False, direction="clockwise", automargin=True,
     )])
     fig_p.update_layout(
-        height=720, showlegend=False,
-        margin=dict(t=60, b=60, l=280, r=280),
+        height=640,
+        showlegend=True,
+        margin=dict(t=30, b=180, l=20, r=20),
         paper_bgcolor="rgba(0,0,0,0)",
-        uniformtext=dict(mode="hide", minsize=9),
+        uniformtext=dict(mode="hide", minsize=8),
+        legend=dict(
+            orientation="h",
+            y=-0.30,
+            x=0.5,
+            xanchor="center",
+            font=dict(size=10),
+            itemwidth=40,
+        ),
     )
     pie_event = _safe_plotly(fig_p, key="ov_pie")
 
@@ -899,6 +1058,14 @@ if active == "Overview":
         title_col, btn_col = st.columns([6, 1])
         with title_col:
             st.markdown(f"### Drill-down · {selected_driver}")
+            # --- SCOPE BADGE ---
+            scope_class = "scope-1" if "Scope 1" in scope and "Scope 2" not in scope else \
+                         "scope-2" if "Scope 2" in scope and "Scope 1" not in scope else \
+                         "scope-3" if "Scope 3" in scope else "scope-2"
+            st.markdown(
+                f'<span class="scope-badge {scope_class}">{scope}</span>',
+                unsafe_allow_html=True
+            )
         with btn_col:
             if st.button("Clear", key="clear_drill"):
                 st.session_state.selected_initiative = "— Select —"
@@ -951,7 +1118,6 @@ elif active == "Circularity":
             key="archetypes",
         ) or list(C.STORE_ARCHETYPES.keys())
 
-    # REFINEMENT: Pass sc_mult to scale diversion tonnes with scenario
     circ = calc.calc_circularity_metrics(country_filter, archetype_filter, sc_mult)
     
     baseline_mcr = circ["material_circularity_rate_pct"] * 0.4
@@ -979,7 +1145,6 @@ elif active == "Circularity":
     )
     k4.metric("Landfill (2035)", f"{circ['landfill_tonnes']:,.1f} t")
 
-    # REFINEMENT: Clear linkage explanation
     st.info(
         "**Linkage to Carbon Metrics:** The physical mass diverted from landfill here directly reduces the 'End of life (waste, take-back)' (Scope 3, Cat 5) and 'Store fit-out & construction' (Scope 3, Cat 2) emissions shown on the **Overview** and **LCA Index** pages. "
         "The Material Circularity Rate (MCR) and Asset Retention Rate (ARR) represent structural targets. Their absolute carbon impact scales with the selected Scenario (Low/Baseline/High), which is why the diversion tonnes update when you change scenarios."
@@ -1117,7 +1282,7 @@ elif active == "LCA Index":
         height=520, barmode="group",
         xaxis=dict(title="tCO₂e / yr", gridcolor=P["grid"], tickformat=".1f"),
         yaxis=dict(title="", categoryorder="array", categoryarray=stage_order),
-        legend=dict(orientation="h", y=1.10, x=0),
+        legend=dict(orientation="h", y=-0.20, x=0.5, xanchor="center"),
         plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
         margin=dict(t=30, b=40, l=10, r=10),
     )
@@ -1136,8 +1301,8 @@ elif active == "LCA Index":
         xaxis=dict(title="tCO₂e at baseline", gridcolor=P["grid"], tickformat=".1f"),
         yaxis=dict(title="", categoryorder="array", categoryarray=stage_order),
         plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
-        legend=dict(orientation="h", y=-0.15, x=0, font=dict(size=9)),
-        margin=dict(t=10, b=90, l=10, r=10), bargap=0.25,
+        legend=dict(orientation="h", y=-0.30, x=0.5, xanchor="center", font=dict(size=9), itemwidth=30),
+        margin=dict(t=10, b=160, l=10, r=10), bargap=0.25,
     )
     col_l, col_r = st.columns(2)
     with col_l:
@@ -1437,6 +1602,7 @@ included in this dashboard's totals.
 - Intensity metrics (kgCO₂e/m², kgCO₂e/boutique)
 - Physical circularity metrics (Material Circularity Rate, Asset Retention Rate, Diversion)
 - 5-axis Effort framework (capital, disruption, supplier readiness, brand, regulatory)
+- Progress tracking dashboard with initiative status and trajectory monitoring
 
 **Metric definitions:**
 - **Reduction vs baseline (2035)** — annual snapshot vs 2021 baseline.
@@ -1461,6 +1627,7 @@ included in this dashboard's totals.
             f"{spec['energy_intensity']} kWh/m²/yr · "
             f"{spec['fitout_intensity']} kgCO₂e/m² fit-out"
         )
+
     st.divider()
     st.markdown("### Data Quality & Limitations")
     st.caption(
@@ -1522,7 +1689,7 @@ included in this dashboard's totals.
         "IFRS S2, HKEX ESG Code), data must be upgraded to Tier 1/2 and verified by a third-party "
         "assuror. Use this tool for internal scenario planning and prioritization only."
     )
-    
+
 st.caption(
     "Built with Streamlit + Plotly. Free stack, public repo. "
     "All figures modeled — replace before external use."
