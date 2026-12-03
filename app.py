@@ -38,6 +38,7 @@ st.markdown(
         padding: 12px 16px; margin-bottom: 20px;
         font-size: 0.9rem; line-height: 1.5; color: #1F1F1F;
     }
+    .page-headline b { font-weight: 600; color: #8A7044; }
     .vc-stage {
         border: 1px solid #E8E5E0; padding: 14px;
         background: #FAF8F4; border-left: 4px solid #3D5A4A; height: 100%;
@@ -211,7 +212,7 @@ def _safe_plotly(fig, key, selection=True):
         st.plotly_chart(fig, key=key, use_container_width=True)
         return None
 
-# --- NAVIGATION (BUTTONS, NO DROPDOWN, NO TRAILING SPACES) ---
+# --- NAVIGATION (BUTTONS, NO TRAILING SPACES) ---
 NAV_ITEMS = [
     ("Views", [
         ("Overview", "Portfolio trajectory & progress"),
@@ -437,7 +438,7 @@ def render_opportunity_tab(opportunities, scope_area_key, title, intro, country_
     st.markdown("#### Initiative phasing — Gantt view")
     _initiative_gantt(opportunities, country_filter, key_suffix, scenario_name)
 
-# --- SIDEBAR NAVIGATION (BUTTONS ONLY, NO DUPLICATES) ---
+# --- SIDEBAR NAVIGATION (BUTTONS ONLY) ---
 with st.sidebar:
     st.markdown("## Navigation")
     
@@ -576,7 +577,7 @@ elif active == "Overview":
 
     st.caption(f"Portfolio in scope: {intensity['total_stores']} boutiques · {intensity['total_m2']:,.1f} m² · Markets: {', '.join(country_filter)}")
 
-    # --- PROGRESS TRACKING (GAUGE ONLY, NO SEPARATE CHART) ---
+    # --- PROGRESS TRACKING (GAUGE ONLY) ---
     st.markdown("### Progress Tracking")
     st.caption(f"Current status for selected markets: {', '.join(country_filter)}")
     
