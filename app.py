@@ -761,21 +761,68 @@ elif active == "Overview":
 
     if st.session_state.view_mode == "trajectory":
         fig = go.Figure()
+        
+        # Bar chart for annual emissions (left y-axis)
         fig.add_trace(go.Bar(
             x=years_str, y=[emissions[y] for y in years],
             name="Projected annual emissions",
             marker_color=P["sage"], marker_line_color=P["green"], marker_line_width=0.5,
-            hovertemplate="%{x}<br>%{y:,.1f} tCO₂e<br><i>Click for monthly detail</i><extra></extra>",
+            hovertemplate="%{x}<br>%{y:,.1f} tCO₂e/yr<extra></extra>",
         ))
-        fig.add_vline(x=str(C.CURRENT_YEAR), line_width=2, line_dash="dash", line_color=P["oxblood"])
-        fig.add_annotation(x=str(C.CURRENT_YEAR), y=1.0, yref="paper", text=f"Current ({C.CURRENT_YEAR})",
-                           showarrow=False, font=dict(size=11, color=P["oxblood"]), yanchor="bottom")
+        
+        # Line chart for cumulative avoided (right y-axis)
+        cumulative_avoided_by_year = []
+        running_total = 0.0
+        for y in years:
+            if y == C.BASELINE_YEAR:
+                cumulative_avoided_by_year.append(0.0)
+            else:
+                running_total += (base_v - emissions[y])
+                cumulative_avoided_by_year.append(running_total)
+        
+        fig.add_trace(go.Scatter(
+            x=years_str, y=cumulative_avoided_by_year,
+            name="Cumulative CO₂ avoided",
+            mode="lines+markers",
+            line=dict(color=P["gold"], width=3),
+            marker=dict(size=8, color=P["gold"]),
+            yaxis="y2",
+            hovertemplate="%{x}<br>%{y:,.1f} tCO₂e cumulative avoided<extra></extra>",
+        ))
+        
+        # Current year line
+        fig.add_vline(
+            x=str(C.CURRENT_YEAR),
+            line_width=2,
+            line_dash="dash",
+            line_color=P["oxblood"],
+        )
+        fig.add_annotation(
+            x=str(C.CURRENT_YEAR),
+            y=1.0,
+            yref="paper",
+            text=f"Current ({C.CURRENT_YEAR})",
+            showarrow=False,
+            font=dict(size=11, color=P["oxblood"]),
+            yanchor="bottom",
+        )
+        
         fig.update_layout(
-            height=CHART_HEIGHT, yaxis_title="tCO₂e / yr", xaxis_title="Year",
+            height=CHART_HEIGHT, xaxis_title="Year",
             bargap=0.20, margin=CHART_MARGIN, hovermode="x unified",
             plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
-            yaxis=dict(gridcolor=P["grid"], tickformat=".1f", fixedrange=True),
-            xaxis=dict(fixedrange=True), showlegend=False,
+            yaxis=dict(
+                title="tCO₂e / yr",
+                gridcolor=P["grid"], tickformat=".1f", fixedrange=True, side="left",
+            ),
+            yaxis2=dict(
+                title="Cumulative CO₂ avoided (tCO₂e)",
+                overlaying="y", side="right",
+                gridcolor="rgba(0,0,0,0)",
+                tickformat=".0f",
+            ),
+            xaxis=dict(fixedrange=True),
+            legend=dict(orientation="h", y=-0.2, x=0.5, xanchor="center"),
         )
         bar_event = _safe_plotly(fig, key="ov_bar")
         clicked_year = _clicked_value(bar_event, "ov_bar", field="x")
