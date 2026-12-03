@@ -446,7 +446,30 @@ def render_opportunity_tab(opportunities, scope_area_key, title, intro, country_
     st.markdown("#### Initiative phasing — Gantt view")
     _initiative_gantt(opportunities, country_filter, key_suffix, scenario_name)
 
-# --- SIDEBAR NAVIGATION ---
+# --- SIDEBAR NAVIGATION WITH BUTTONS ---
+NAV_ITEMS = [
+    ("Views", [
+        ("Overview", "Portfolio trajectory & progress"),
+        ("Circularity", "Material mass in circulation"),
+        ("LCA Index", "End-to-end lifecycle"),
+    ]),
+    ("Drivers", [
+        ("Circular fit-out redesign", "Capital goods"),
+        ("VM & seasonal reuse", "VM & seasonal builds"),
+        ("Energy & refrigerants", "Scope 1+2"),
+        ("Waste & packaging", "EoL & packaging"),
+        ("Logistics optimization", "Freight & reverse"),
+    ]),
+    ("Reference", [
+        ("Regulations", "EU, HK, SG, Korea, China"),
+        ("Data Inputs", "Editable assumptions"),
+        ("Method", "Methodology & scopes"),
+    ]),
+    ("Tracking", [
+        ("Initiative Status", "Portfolio-wide tracking"),
+    ]),
+]
+
 with st.sidebar:
     st.markdown("## Navigation")
     
@@ -457,28 +480,41 @@ with st.sidebar:
     if "selected_initiative_for_bc" not in st.session_state:
         st.session_state.selected_initiative_for_bc = None
     
-    # Single radio button with all pages, but visually grouped with markdown
-    st.markdown('<div class="nav-category">Views</div>', unsafe_allow_html=True)
-    st.markdown("• Overview  \n• Circularity  \n• LCA Index", unsafe_allow_html=True)
-    
-    st.markdown('<div class="nav-category">Drivers</div>', unsafe_allow_html=True)
-    st.markdown("• Circular fit-out redesign  \n• VM & seasonal reuse  \n• Energy & refrigerants  \n• Waste & packaging  \n• Logistics optimization", unsafe_allow_html=True)
-    
-    st.markdown('<div class="nav-category">Reference</div>', unsafe_allow_html=True)
-    st.markdown("• Regulations  \n• Data Inputs  \n• Method", unsafe_allow_html=True)
-    
-    st.markdown('<div class="nav-category">Tracking</div>', unsafe_allow_html=True)
-    st.markdown("• Initiative Status", unsafe_allow_html=True)
+    for category, items in NAV_ITEMS:
+        st.markdown(f'<div class="nav-category">{category}</div>', unsafe_allow_html=True)
+        for page_name, page_desc in items:
+            cols = st.columns([3, 1])
+            with cols[0]:
+                st.markdown(
+                    f'<div style="line-height:1.3;"><b style="font-size:0.85rem;">{page_name}</b><br>'
+                    f'<span style="font-size:0.72rem;color:#6B6B6B;">{page_desc}</span></div>',
+                    unsafe_allow_html=True,
+                )
+            with cols[1]:
+                btn_key = f"nav_btn_{page_name.replace(' ', '_')}"
+                if st.button("Go →", key=btn_key):
+                    st.session_state.current_page = page_name
+                    st.session_state.show_business_case = False
+                    st.rerun()
     
     st.divider()
     
-    # Single selectbox for page selection
-    current_page = st.selectbox(
-        "Select page",
-        ALL_PAGES,
-        index=ALL_PAGES.index(st.session_state.current_page) if st.session_state.current_page in ALL_PAGES else 0,
-        key="page_selector",
+    if "scenario" not in st.session_state:
+        st.session_state.scenario = C.DEFAULT_SCENARIO
+    
+    st.markdown('<div class="nav-category">Scenario</div>', unsafe_allow_html=True)
+    st.radio(
+        "Scenario", list(M["scenario_multipliers"].keys()),
+        index=list(M["scenario_multipliers"].keys()).index(st.session_state.scenario) if st.session_state.scenario in M["scenario_multipliers"] else 1,
+        key="scenario_radio", label_visibility="collapsed",
+        on_change=lambda: st.session_state.update(scenario=st.session_state.scenario_radio),
     )
+    
+    st.divider()
+    st.markdown("**Baseline framework**")
+    st.caption(f"1.5°C-aligned retail pathway\nBase year {C.BASELINE_YEAR}\n−50% by 2030 · −70% by {C.TARGET_YEAR} · −90% by {C.LONG_TERM_YEAR}")
+    st.markdown("**Data status**")
+    st.caption("All figures Tier 3 modeled. Not assurance-ready.")
     
     if current_page != st.session_state.current_page:
         st.session_state.current_page = current_page
