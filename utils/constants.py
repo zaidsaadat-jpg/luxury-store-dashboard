@@ -48,6 +48,7 @@ RECYCLED_CONTENT = {"Hong Kong": 0.15, "Singapore": 0.15, "Korea": 0.12, "China"
 BASELINE_YEAR = 2021
 TARGET_YEAR = 2035
 LONG_TERM_YEAR = 2040
+CURRENT_YEAR = 2026
 
 LCA_STAGES = {
     "Raw material extraction": 1200.0,
@@ -218,12 +219,13 @@ DRIVER_STRUCTURE = {
     "Asset longevity & retention": {"activity_type": "Scope 3 · Cat 2 — Capital goods", "areas": {"Fixture life extension": {"items": ["Refurbishment", "Reupholstery", "Repair"], "weights": {"Refurbishment": 0.45, "Reupholstery": 0.30, "Repair": 0.25}}, "Cross-store reuse": {"items": ["Fixture transfers", "VM asset transfer"], "weights": {"Fixture transfers": 0.60, "VM asset transfer": 0.40}}}, "area_weights": {"Fixture life extension": 0.55, "Cross-store reuse": 0.45}},
 }
 
+# --- UPDATED WITH REALISTIC DURATIONS ---
 FITOUT_OPPORTUNITIES = [
     ("Design for disassembly (screws, not glue)", 600.0, (5, 3, 4, 4, 3), "Opportunity", 2025, 2028),
     ("Modular millwork design", 450.0, (4, 3, 3, 3, 2), "In progress", 2024, 2027),
     ("Reusable modular partitions", 300.0, (3, 3, 3, 3, 2), "Opportunity", 2025, 2028),
     ("Take-back scheme for fixtures", 250.0, (4, 4, 5, 3, 4), "Opportunity", 2026, 2029),
-    ("Reclaimed timber sourcing", 200.0, (2, 1, 2, 2, 2), "In progress", 2024, 2027),
+    ("Reclaimed timber sourcing", 200.0, (2, 1, 2, 2, 2), "Acted", 2022, 2025),
     ("Low-carbon concrete / stone alternatives", 180.0, (3, 3, 4, 4, 3), "Opportunity", 2026, 2029),
     ("Local supplier sourcing (Asia-based mills)", 150.0, (2, 2, 3, 2, 2), "In progress", 2024, 2027),
     ("LED retrofit + controls", 120.0, (1, 2, 1, 1, 1), "Acted", 2022, 2025),
@@ -369,4 +371,4 @@ FIXTURE_MASS_KG = {
 VM_MASS_KG_PER_STORE_YR = 350
 PACKAGING_MASS_KG_PER_STORE_YR = 1200
 
-CONSTANTS_VERSION = "sprint1-v5-final-refinements"
+CONSTANTS_VERSION = "sprint1-v6-tracking-scopes-navigation"
