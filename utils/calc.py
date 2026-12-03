@@ -1,3 +1,6 @@
+"""
+Calculation helpers for the dashboard.
+"""
 from utils.constants import (
     MARKETS, STORE_COUNTS, AVG_GIA_M2, GRID_FACTORS, ENERGY_INTENSITY,
     REFRIGERANT_KG_PER_STORE, REFRIGERANT_GWP, FITOUT_INTENSITY,
@@ -10,43 +13,54 @@ from utils.constants import (
     VM_MASS_KG_PER_STORE_YR, PACKAGING_MASS_KG_PER_STORE_YR,
 )
 
+
 def calc_floor_area():
     return {m: STORE_COUNTS[m] * AVG_GIA_M2 for m in MARKETS}
+
 
 def calc_electricity_mwh():
     a = calc_floor_area()
     return {m: (a[m] * ENERGY_INTENSITY) / 1000 for m in MARKETS}
 
+
 def calc_scope2_location():
     e = calc_electricity_mwh()
     return {m: (e[m] * 1000 * GRID_FACTORS[m]) / 1000 for m in MARKETS}
 
+
 def calc_scope1_refrigerant():
     return {m: (STORE_COUNTS[m] * REFRIGERANT_KG_PER_STORE * REFRIGERANT_GWP) / 1000 for m in MARKETS}
+
 
 def calc_fitout_full_renovation():
     a = calc_floor_area()
     return {m: (a[m] * FITOUT_INTENSITY) / 1000 for m in MARKETS}
 
+
 def calc_fitout_annualized():
     f = calc_fitout_full_renovation()
     return {m: f[m] / RENOVATION_CYCLE for m in MARKETS}
+
 
 def calc_seasonal():
     a = calc_floor_area()
     return {m: (a[m] * SELLING_AREA_RATIO * SEASONAL_INTENSITY) / 1000 for m in MARKETS}
 
+
 def calc_avoided_emissions():
     s = calc_seasonal()
     return {m: s[m] * VM_REUSE[m] for m in MARKETS}
+
 
 def calc_waste_category5():
     a = calc_floor_area()
     w = {m: (a[m] * FITOUT_WASTE_INTENSITY) / RENOVATION_CYCLE for m in MARKETS}
     return {m: (w[m] / 1000) * MIXED_WASTE_EF_T_PER_TONNE for m in MARKETS}
 
+
 def country_factor(driver, countries):
     return sum(COUNTRY_WEIGHTS[driver].get(c, 0.0) for c in countries)
+
 
 def coverage_factor(countries):
     total = 0.0
@@ -57,6 +71,7 @@ def coverage_factor(countries):
         covered += s * country_factor(driver, countries)
     return (covered / total) if total else 0.0
 
+
 def year_drivers(year, countries):
     return {
         d: yearly[year] * country_factor(d, countries)
@@ -64,11 +79,13 @@ def year_drivers(year, countries):
         if year in yearly
     }
 
+
 def cumulative_by_driver(countries):
     return {
         d: sum(yearly.values()) * country_factor(d, countries)
         for d, yearly in INITIATIVES.items()
     }
+
 
 def scaled_annual_emissions(countries):
     cov = coverage_factor(countries)
@@ -83,6 +100,7 @@ def scaled_annual_emissions(countries):
         )
         emissions[y] = current
     return emissions
+
 
 def plan_trajectory(countries):
     cov = coverage_factor(countries)
@@ -102,6 +120,7 @@ def plan_trajectory(countries):
         out[y] = v * cov
     return out
 
+
 def monthly_driver_breakdown(year, countries):
     result = {}
     for driver, yearly in INITIATIVES.items():
@@ -115,10 +134,12 @@ def monthly_driver_breakdown(year, countries):
         result[driver] = [annual * p / total for p in pattern]
     return result
 
+
 def cumulative_avoided(countries):
     emissions = scaled_annual_emissions(countries)
     base = emissions[BASELINE_YEAR]
     return sum(base - emissions[y] for y in emissions.keys())
+
 
 def calc_intensity_metrics(countries=None, archetypes=None):
     countries = countries or MARKETS
@@ -144,6 +165,7 @@ def calc_intensity_metrics(countries=None, archetypes=None):
         "kgco2e_per_m2_scope12": (total_s1_s2 * 1000.0 / total_m2) if total_m2 else 0.0,
         "kgco2e_per_store_scope12": (total_s1_s2 * 1000.0 / total_stores) if total_stores else 0.0,
     }
+
 
 def calc_circularity_metrics(countries=None, archetypes=None, scenario_mult=1.0):
     countries = countries or MARKETS
@@ -192,6 +214,7 @@ def calc_circularity_metrics(countries=None, archetypes=None, scenario_mult=1.0)
         "total_material_tonnes": total_material_tonnes,
     }
 
+
 def effort_axes_dict(effort_tuple):
     return {
         "Capital cost": effort_tuple[0],
@@ -200,6 +223,7 @@ def effort_axes_dict(effort_tuple):
         "Brand risk": effort_tuple[3],
         "Regulatory pressure": effort_tuple[4],
     }
+
 
 def effort_composite(effort_tuple):
     return sum(effort_tuple) / len(effort_tuple)
