@@ -157,14 +157,14 @@ DRIVER_COLORS = {
 }
 
 SCOPE_DEFINITIONS = {
-    "Scope 1": "Direct emissions from owned or controlled sources — on-site fuel combustion, refrigerant leakage.",
+    "Scope 1": "Direct emissions from owned or controlled sources.",
     "Scope 2": "Indirect emissions from purchased electricity, heat, steam, or cooling.",
     "Scope 1+2": "Combined direct (Scope 1) and energy-indirect (Scope 2) emissions.",
-    "Scope 3": "All other indirect value-chain emissions (15 categories upstream and downstream).",
-    "Scope 3 · Cat 2": "Category 2 — Capital goods. Upstream emissions from goods purchased or acquired for capital use.",
-    "Scope 3 · Cat 4/9": "Category 4 (upstream transportation & distribution) and Category 9 (downstream transportation & distribution).",
+    "Scope 3": "All other indirect value-chain emissions.",
+    "Scope 3 · Cat 2": "Category 2 — Capital goods.",
+    "Scope 3 · Cat 4/9": "Category 4/9 — Transportation & distribution.",
     "Scope 3 · Cat 5": "Category 5 — Waste generated in operations.",
-    "Scope 3 · Cat 5/12": "Category 5 (waste generated in operations) combined with Category 12 (end-of-life treatment of sold products).",
+    "Scope 3 · Cat 5/12": "Category 5/12 — Waste and end-of-life treatment.",
 }
 
 DRIVER_DEFINITIONS = {
@@ -187,7 +187,7 @@ ACTION_PLANS = {
     "Energy efficiency (LED/HVAC)": {"LED base lighting retrofit": 0.30, "LED display & track lighting": 0.25, "HVAC controls & scheduling": 0.20, "Chiller / AHU equipment upgrades": 0.15, "Sub-metering & monitoring": 0.10},
     "Refrigerant management": {"Leak detection & preventive maintenance": 0.40, "Low-GWP refrigerant transition": 0.40, "Equipment replacement cycle": 0.20},
     "Waste diversion": {"Segregated recycling streams": 0.35, "Take-back schemes (fixtures, packaging)": 0.30, "Reuse / donation programmes": 0.20, "Composting / energy recovery": 0.15},
-    "Logistics optimization": {"Modal shift air → sea freight": 0.40, "Shipment consolidation & load optimization": 0.25, "Reverse logistics network redesign": 0.20, "Regional / local supplier proximity": 0.15},
+    "Logistics optimization": {"Modal shift air to sea freight": 0.40, "Shipment consolidation & load optimization": 0.25, "Reverse logistics network redesign": 0.20, "Regional / local supplier proximity": 0.15},
     "Packaging circularity": {"Reduce packaging mass": 0.30, "Recycled / certified content": 0.30, "Reusable packaging (bags, boxes)": 0.25, "Take-back at point of sale": 0.15},
     "Modular & adaptable design": {"Interchangeable wall & display panels": 0.35, "Standard shelving modules": 0.30, "Demountable partition systems": 0.25, "Flexible display tables": 0.10},
     "Asset longevity & retention": {"Fixture refurbishment programme": 0.35, "Reupholstery & repair": 0.25, "Cross-store fixture transfers": 0.25, "Long-term maintenance contracts": 0.15},
@@ -295,7 +295,7 @@ LONGEVITY_OPPORTUNITIES = [
 ]
 
 LOGISTICS_OPPORTUNITIES = [
-    ("Modal shift air → sea freight", 120.0, (4, 4, 4, 3, 3), "Opportunity", 2026, 2030),
+    ("Modal shift air to sea freight", 120.0, (4, 4, 4, 3, 3), "Opportunity", 2026, 2030),
     ("Shipment consolidation & load optimization", 80.0, (2, 2, 2, 2, 2), "In progress", 2024, 2027),
     ("Regional / local supplier proximity", 60.0, (2, 2, 2, 2, 2), "Acted", 2022, 2025),
     ("Reverse logistics network redesign", 50.0, (3, 3, 3, 2, 3), "Opportunity", 2025, 2028),
@@ -322,18 +322,18 @@ MONTHLY_PATTERNS = {
 
 REGULATIONS = [
     {"jurisdiction": "EU", "regulation": "Corporate Sustainability Reporting Directive (CSRD)", "requirement": "Mandatory sustainability reporting (ESRS E1) for large EU-operating companies.", "applies_to_dashboard": "Sets disclosure standard for Scope 1/2/3 including capital goods.", "status": "In effect"},
-    {"jurisdiction": "EU", "regulation": "EU Ecodesign for Sustainable Products Regulation (ESPR)", "requirement": "Digital Product Passport from 2027; durability, repairability, recycled content disclosures.", "applies_to_dashboard": "Data requirements for material passports on fixtures and packaging.", "status": "Future"},
-    {"jurisdiction": "EU", "regulation": "EU Corporate Sustainability Due Diligence Directive (CSDDD)", "requirement": "Mandatory human-rights and environmental due diligence across value chain.", "applies_to_dashboard": "Supplier environmental data embedded in Category 2 and 4/9.", "status": "In effect"},
-    {"jurisdiction": "EU", "regulation": "EU Taxonomy for Sustainable Activities", "requirement": "Classification of economic activities as environmentally sustainable; capex alignment disclosure.", "applies_to_dashboard": "Capex classification for fit-out and renewable electricity investments.", "status": "In effect"},
-    {"jurisdiction": "Hong Kong", "regulation": "Building Energy Efficiency Ordinance (Cap. 610)", "requirement": "Prescribed buildings must undergo energy audits every 10 years; BEAM Plus for new buildings.", "applies_to_dashboard": "Energy performance data for landlord-controlled stores; Scope 2.", "status": "In effect"},
-    {"jurisdiction": "Hong Kong", "regulation": "HKEX ESG Reporting Code (Appendix C2)", "requirement": "Mandatory ESG disclosure for listed issuers including Scope 1/2 emissions.", "applies_to_dashboard": "Disclosure format for store-level emissions.", "status": "In effect"},
-    {"jurisdiction": "Singapore", "regulation": "Energy Conservation Act — MEI regime", "requirement": "Large energy users must implement energy management; MEI audits require 10% reduction in 3 years.", "applies_to_dashboard": "Energy efficiency KPIs and audit-trail for Scope 2 reduction claims.", "status": "In effect"},
-    {"jurisdiction": "Singapore", "regulation": "Carbon Pricing Act", "requirement": "Carbon tax on covered facilities above 25 ktCO2e/yr; rising to S$50–80 by 2030.", "applies_to_dashboard": "Scope 1 threshold; internal carbon price baseline.", "status": "In effect"},
-    {"jurisdiction": "Korea", "regulation": "Korea Emissions Trading Scheme (K-ETS)", "requirement": "Mandatory cap-and-trade for entities above 125 ktCO2e/yr.", "applies_to_dashboard": "Absolute Scope 1+2 reductions translate to carbon cost exposure.", "status": "In effect"},
-    {"jurisdiction": "Korea", "regulation": "Korea Sustainability Disclosure Standards (KSDS)", "requirement": "Aligned with IFRS S1/S2 from 2026 for large listed companies.", "applies_to_dashboard": "Value-chain emissions disclosure including Cat 2 and 4/9.", "status": "Future"},
-    {"jurisdiction": "China", "regulation": "National ETS (China Carbon Market)", "requirement": "Mandatory ETS for covered sectors; indirect exposure via grid emissions.", "applies_to_dashboard": "Scope 2 market-based reporting relevance.", "status": "In effect"},
-    {"jurisdiction": "China", "regulation": "China Sustainability Disclosure Standards", "requirement": "Aligned with IFRS S1/S2 from 2026 for listed companies.", "applies_to_dashboard": "Category 2 and downstream leased asset reporting format.", "status": "Future"},
-    {"jurisdiction": "Global", "regulation": "IFRS S1 / S2 (ISSB)", "requirement": "International baseline for sustainability and climate disclosure.", "applies_to_dashboard": "Overarching framework for all reported metrics.", "status": "In effect"},
+    {"jurisdiction": "EU", "regulation": "EU Ecodesign for Sustainable Products Regulation (ESPR)", "requirement": "Digital Product Passport from 2027.", "applies_to_dashboard": "Data requirements for material passports.", "status": "Future"},
+    {"jurisdiction": "EU", "regulation": "EU CSDDD", "requirement": "Mandatory due diligence across value chain.", "applies_to_dashboard": "Supplier environmental data.", "status": "In effect"},
+    {"jurisdiction": "EU", "regulation": "EU Taxonomy", "requirement": "Classification of sustainable activities.", "applies_to_dashboard": "Capex alignment disclosure.", "status": "In effect"},
+    {"jurisdiction": "Hong Kong", "regulation": "Building Energy Efficiency Ordinance", "requirement": "Energy audits every 10 years.", "applies_to_dashboard": "Scope 2 energy data.", "status": "In effect"},
+    {"jurisdiction": "Hong Kong", "regulation": "HKEX ESG Reporting Code", "requirement": "Mandatory ESG disclosure.", "applies_to_dashboard": "Store-level emissions.", "status": "In effect"},
+    {"jurisdiction": "Singapore", "regulation": "Energy Conservation Act", "requirement": "10% reduction in 3 years.", "applies_to_dashboard": "Scope 2 reduction claims.", "status": "In effect"},
+    {"jurisdiction": "Singapore", "regulation": "Carbon Pricing Act", "requirement": "Carbon tax rising to S$50-80 by 2030.", "applies_to_dashboard": "Scope 1 threshold.", "status": "In effect"},
+    {"jurisdiction": "Korea", "regulation": "Korea ETS", "requirement": "Cap-and-trade above 125 ktCO2e/yr.", "applies_to_dashboard": "Carbon cost exposure.", "status": "In effect"},
+    {"jurisdiction": "Korea", "regulation": "KSDS", "requirement": "IFRS S1/S2 from 2026.", "applies_to_dashboard": "Value-chain disclosure.", "status": "Future"},
+    {"jurisdiction": "China", "regulation": "National ETS", "requirement": "Mandatory ETS for covered sectors.", "applies_to_dashboard": "Scope 2 relevance.", "status": "In effect"},
+    {"jurisdiction": "China", "regulation": "China Sustainability Disclosure Standards", "requirement": "IFRS S1/S2 from 2026.", "applies_to_dashboard": "Cat 2 reporting.", "status": "Future"},
+    {"jurisdiction": "Global", "regulation": "IFRS S1 / S2 (ISSB)", "requirement": "International baseline for climate disclosure.", "applies_to_dashboard": "Overarching framework.", "status": "In effect"},
 ]
 
 INITIATIVE_DESCRIPTIONS = {
@@ -355,7 +355,7 @@ INITIATIVE_DESCRIPTIONS = {
     "Leak detection & preventive maintenance": "Regular HVAC and refrigeration audits to prevent high-GWP gas escapes.",
     "Segregated waste streams at store level": "Providing separate bins for cardboard, plastic, and general waste.",
     "Reduce packaging mass (thinner bags, boxes)": "Lightweighting retail packaging without compromising brand luxury perception.",
-    "Modal shift air → sea freight": "Transitioning non-urgent fixture and VM shipments from air to ocean freight.",
+    "Modal shift air to sea freight": "Transitioning non-urgent fixture and VM shipments from air to ocean freight.",
     "Fixture refurbishment programme": "In-house or contracted repair of damaged displays rather than replacement.",
 }
 
@@ -369,5 +369,3 @@ FIXTURE_MASS_KG = {
 
 VM_MASS_KG_PER_STORE_YR = 350
 PACKAGING_MASS_KG_PER_STORE_YR = 1200
-
-CONSTANTS_VERSION = "sprint1-v7-clean-final"
