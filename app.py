@@ -1,5 +1,5 @@
 """
-Luxury Store CO2 Reduction Dashboard — First Draft
+Luxury Store CO2 Reduction Dashboard
 """
 import copy
 import streamlit as st
@@ -38,7 +38,6 @@ st.markdown(
         padding: 12px 16px; margin-bottom: 20px;
         font-size: 0.9rem; line-height: 1.5; color: #1F1F1F;
     }
-    .page-headline b { font-weight: 600; color: #8A7044; }
     .vc-stage {
         border: 1px solid #E8E5E0; padding: 14px;
         background: #FAF8F4; border-left: 4px solid #3D5A4A; height: 100%;
@@ -212,7 +211,7 @@ def _safe_plotly(fig, key, selection=True):
         st.plotly_chart(fig, key=key, use_container_width=True)
         return None
 
-# --- NAVIGATION STRUCTURE (NO TRAILING SPACES) ---
+# --- NAVIGATION (BUTTONS, NO DROPDOWN, NO TRAILING SPACES) ---
 NAV_ITEMS = [
     ("Views", [
         ("Overview", "Portfolio trajectory & progress"),
@@ -252,7 +251,6 @@ PAGE_HEADLINES = {
     "Business Case": "Detailed business case for a specific initiative.",
 }
 
-# Initiative to driver page mapping
 INITIATIVE_TO_DRIVER = {}
 for name, _, _, _, _, _ in C.FITOUT_OPPORTUNITIES:
     INITIATIVE_TO_DRIVER[name] = "Circular fit-out redesign"
@@ -367,7 +365,7 @@ def _initiative_gantt(opportunities, country_filter, key_suffix, scenario_name):
     st.dataframe(gdf.round(1).drop(columns=["Description"]), use_container_width=True, hide_index=True)
 
 def render_opportunity_tab(opportunities, scope_area_key, title, intro, country_filter, key_suffix, scenario_name):
-    mult = _scenario_multiplier(scenario_name)  # FIXED: was missing underscore
+    mult = _scenario_multiplier(scenario_name)
     st.subheader(title)
     st.caption(intro)
     st.markdown("#### Full scope of items assessed")
@@ -439,7 +437,7 @@ def render_opportunity_tab(opportunities, scope_area_key, title, intro, country_
     st.markdown("#### Initiative phasing — Gantt view")
     _initiative_gantt(opportunities, country_filter, key_suffix, scenario_name)
 
-# --- SIDEBAR NAVIGATION (CLEAN, NO DUPLICATES) ---
+# --- SIDEBAR NAVIGATION (BUTTONS ONLY, NO DUPLICATES) ---
 with st.sidebar:
     st.markdown("## Navigation")
     
