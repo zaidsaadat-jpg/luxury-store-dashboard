@@ -567,7 +567,7 @@ elif active == "Overview":
     k5.metric("Boutiques in scope", f"{intensity['total_stores']}")
     st.caption(f"Portfolio in scope: {intensity['total_stores']} boutiques · {intensity['total_m2']:,.1f} m² · Markets: {', '.join(country_filter)}")
 
-    # --- PROGRESS TRACKING (GAUGE WITH DELTA) ---
+    # --- PROGRESS TRACKING (GAUGE WITH "ON TRACK" INDICATOR) ---
     st.markdown("### Progress Tracking")
     st.caption(f"Current status for selected markets: {', '.join(country_filter)}")
     
@@ -584,17 +584,11 @@ elif active == "Overview":
     
     progress_col1, progress_col2 = st.columns([1, 1])
     with progress_col1:
+        # Create gauge with "on track" text instead of numeric delta
         fig_gauge = go.Figure(go.Indicator(
-            mode="gauge+number+delta", value=progress_pct,
+            mode="gauge+number", value=progress_pct,
             number={"suffix": "%", "font": {"size": 32, "color": P["sage"]}},
             title={"text": "Progress to 2035 Target", "font": {"size": 14}},
-            delta={
-                "reference": expected_progress,
-                "relative": False,
-                "valueformat": "+.1f",
-                "position": "bottom",
-                "font": {"size": 14, "color": P["green"] if ahead_of_plan_pct > 0 else P["oxblood"]},
-            },
             gauge={
                 "axis": {"range": [0, 100], "tickwidth": 1, "tickcolor": P["grey"]},
                 "bar": {"color": P["sage"]}, "bgcolor": "#FAF8F4",
@@ -611,9 +605,22 @@ elif active == "Overview":
                 },
             }
         ))
-        fig_gauge.update_layout(height=320, margin=dict(t=60, b=40, l=20, r=20), paper_bgcolor="rgba(0,0,0,0)")
+        fig_gauge.update_layout(height=320, margin=dict(t=60, b=20, l=20, r=20), paper_bgcolor="rgba(0,0,0,0)")
         st.plotly_chart(fig_gauge, use_container_width=True, key="progress_gauge")
-        st.caption(f"Gold line = planned progress ({expected_progress:.1f}%) · Current position is {ahead_of_plan_pct:+.1f}% vs plan")
+        
+        # Add clear legend
+        status_text = "✓ On track" if ahead_of_plan_pct >= 0 else "⚠ Behind plan"
+        status_color = P["green"] if ahead_of_plan_pct >= 0 else P["oxblood"]
+        st.markdown(f"""
+        <div style='text-align: center; padding: 10px; background: #FAF8F4; border-radius: 6px; border: 1px solid #E8E5E0; margin-top: -10px;'>
+            <div style='font-size: 1.1rem; font-weight: 600; color: {status_color};'>{status_text}</div>
+            <div style='font-size: 0.75rem; color: #6B6B6B; margin-top: 4px;'>
+                Current: {progress_pct:.1f}% · Expected: {expected_progress:.1f}%
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+        
+        st.caption("**Legend:** Gauge shows % of total reduction achieved. Gold line = expected progress at current date. Green zone = on track or ahead.")
         
     with progress_col2:
         all_initiatives = (
@@ -643,15 +650,13 @@ elif active == "Overview":
     if "detail_year" not in st.session_state:
         st.session_state.detail_year = C.TARGET_YEAR
 
-    mode_labels = ["Trajectory", "Monthly detail", "Cumulative by driver"]
-    mode_keys = ["trajectory", "detail", "cumulative"]
+    mode_labels = ["Trajectory", "Monthly detail", "Cumulative by driver", "Variance vs plan"]
+    mode_keys = ["trajectory", "detail", "cumulative", "variance"]
     st.radio("Chart view", mode_labels, index=mode_keys.index(st.session_state.view_mode),
              horizontal=True, key="view_widget", label_visibility="collapsed",
              on_change=lambda: st.session_state.update(view_mode=mode_keys[mode_labels.index(st.session_state.view_widget)]))
 
     if st.session_state.view_mode == "trajectory":
-        fig = go.Figure()
-        
         # Calculate planned trajectory (linear from baseline to target)
         planned_trajectory = {}
         for y in years:
@@ -669,42 +674,13 @@ elif active == "Overview":
             else:
                 bar_colors.append(P["oxblood"])  # Behind plan
         
+        fig = go.Figure()
         fig.add_trace(go.Bar(
             x=years_str, y=[emissions[y] for y in years],
             name="Actual/Projected emissions",
             marker_color=bar_colors,
             marker_line_color=P["green"], marker_line_width=0.5,
-            hovertemplate="%{x}<br>Actual: %{y:,.1f} tCO₂e/yr<extra></extra>",
-        ))
-        
-        # Add planned trajectory line
-        fig.add_trace(go.Scatter(
-            x=years_str, y=[planned_trajectory[y] for y in years],
-            name="Planned trajectory (target)",
-            mode="lines+markers",
-            line=dict(color=P["gold"], width=3, dash="dash"),
-            marker=dict(size=6, color=P["gold"]),
-            hovertemplate="%{x}<br>Planned: %{y:,.1f} tCO₂e/yr<extra></extra>",
-        ))
-        
-        # Add cumulative avoided line (secondary)
-        cumulative_avoided_by_year = []
-        running_total = 0.0
-        for y in years:
-            if y == C.BASELINE_YEAR:
-                cumulative_avoided_by_year.append(0.0)
-            else:
-                running_total += (base_v - emissions[y])
-                cumulative_avoided_by_year.append(running_total)
-        
-        fig.add_trace(go.Scatter(
-            x=years_str, y=cumulative_avoided_by_year,
-            name="Cumulative CO₂ avoided",
-            mode="lines",
-            line=dict(color=P["sage"], width=2, dash="dot"),
-            yaxis="y2",
-            hovertemplate="%{x}<br>%{y:,.1f} tCO₂e cumulative avoided<extra></extra>",
-            showlegend=True,
+            hovertemplate="%{x}<br>%{y:,.1f} tCO₂e/yr<extra></extra>",
         ))
         
         # Add current year line
@@ -734,21 +710,16 @@ elif active == "Overview":
         
         fig.update_layout(
             height=CHART_HEIGHT, xaxis_title="Year",
+            yaxis_title="tCO₂e / yr",
             bargap=0.20, margin=CHART_MARGIN, hovermode="x unified",
             plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
-            yaxis=dict(title="tCO₂e / yr", gridcolor=P["grid"], tickformat=".1f", fixedrange=True, side="left"),
-            yaxis2=dict(
-                title="Cumulative CO₂ avoided (tCO₂e)",
-                overlaying="y", side="right",
-                gridcolor="rgba(0,0,0,0)",
-                tickformat=".0f",
-            ),
+            yaxis=dict(gridcolor=P["grid"], tickformat=".1f", fixedrange=True, side="left"),
             xaxis=dict(fixedrange=True),
-            legend=dict(orientation="h", y=-0.2, x=0.5, xanchor="center"),
+            showlegend=False,
         )
         
         # Add interpretation text
-        st.caption("**Reading the chart:** Green bars = ahead of plan · Red bars = behind plan · Gold dashed line = planned trajectory · Annotations show variance vs plan")
+        st.caption("**Reading the chart:** Green bars = ahead of plan · Red bars = behind plan · Annotations show variance vs planned trajectory")
         
         bar_event = _safe_plotly(fig, key="ov_bar")
         clicked_year = _clicked_value(bar_event, "ov_bar", field="x")
@@ -797,7 +768,7 @@ elif active == "Overview":
                                     plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)", bargap=0.20)
                 _safe_plotly(fig_m, key="ov_monthly", selection=False)
 
-    else:
+    elif st.session_state.view_mode == "cumulative":
         st.markdown("### Driver mix by year — % of each year's avoided emissions")
         drv_annual = _driver_annual_for_scenario(scenario, country_filter)
         stack_rows = []
@@ -819,6 +790,88 @@ elif active == "Overview":
                                  legend=dict(orientation="h", y=-0.40, x=0.5, xanchor="center", font=dict(size=9)),
                                  plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)", bargap=0.15, barnorm="percent")
             _safe_plotly(fig_st, key="ov_cum", selection=False)
+
+    else:  # variance view
+        st.markdown("### Variance vs planned trajectory by year")
+        st.caption("Positive values = ahead of plan (emissions lower than planned) · Negative values = behind plan")
+        
+        # Calculate planned trajectory
+        planned_trajectory = {}
+        for y in years:
+            years_from_base = y - C.BASELINE_YEAR
+            total_years = C.TARGET_YEAR - C.BASELINE_YEAR
+            reduction_fraction = years_from_base / total_years
+            planned_emissions = base_v * (1 - reduction_fraction * (1 - end_v / base_v))
+            planned_trajectory[y] = planned_emissions
+        
+        # Calculate variance (planned - actual)
+        variance_data = []
+        for y in years:
+            if y == C.BASELINE_YEAR:
+                continue
+            variance = planned_trajectory[y] - emissions[y]
+            variance_pct = (variance / planned_trajectory[y] * 100) if planned_trajectory[y] else 0
+            variance_data.append({
+                "Year": str(y),
+                "Variance (tCO₂e)": variance,
+                "Variance %": variance_pct,
+                "Status": "Ahead" if variance > 0 else "Behind"
+            })
+        
+        if variance_data:
+            var_df = pd.DataFrame(variance_data)
+            
+            # Create diverging bar chart
+            fig_var = go.Figure()
+            
+            # Add bars
+            colors = [P["green"] if v > 0 else P["oxblood"] for v in var_df["Variance (tCO₂e)"]]
+            
+            fig_var.add_trace(go.Bar(
+                x=var_df["Year"],
+                y=var_df["Variance (tCO₂e)"],
+                marker_color=colors,
+                text=[f"{v:+,.0f} t" for v in var_df["Variance (tCO₂e)"]],
+                textposition="outside",
+                hovertemplate="%{x}<br>Variance: %{y:,.1f} tCO₂e<br>Status: %{customdata}<extra></extra>",
+                customdata=var_df["Status"],
+            ))
+            
+            # Add zero line
+            fig_var.add_hline(y=0, line_width=2, line_color=P["grey"])
+            
+            # Add current year marker
+            fig_var.add_vline(x=str(C.CURRENT_YEAR), line_width=2, line_dash="dash", line_color=P["oxblood"])
+            fig_var.add_annotation(
+                x=str(C.CURRENT_YEAR), y=1.0, yref="paper",
+                text=f"Current ({C.CURRENT_YEAR})", showarrow=False,
+                font=dict(size=11, color=P["oxblood"]), yanchor="bottom",
+            )
+            
+            fig_var.update_layout(
+                height=CHART_HEIGHT,
+                xaxis=dict(title="Year", fixedrange=True),
+                yaxis=dict(title="Variance vs plan (tCO₂e)", gridcolor=P["grid"], tickformat=".0f", fixedrange=True),
+                plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
+                bargap=0.20,
+                showlegend=False,
+            )
+            
+            st.plotly_chart(fig_var, use_container_width=True, key="ov_variance")
+            
+            # Add summary statistics
+            avg_variance = var_df["Variance (tCO₂e)"].mean()
+            total_variance = var_df["Variance (tCO₂e)"].sum()
+            years_ahead = len(var_df[var_df["Variance (tCO₂e)"] > 0])
+            years_behind = len(var_df[var_df["Variance (tCO₂e)"] < 0])
+            
+            col1, col2, col3, col4 = st.columns(4)
+            col1.metric("Average annual variance", f"{avg_variance:+,.1f} t")
+            col2.metric("Cumulative variance", f"{total_variance:+,.1f} t")
+            col3.metric("Years ahead of plan", f"{years_ahead}")
+            col4.metric("Years behind plan", f"{years_behind}")
+            
+            st.caption("**Reading the chart:** Green bars above zero = emissions lower than planned (good) · Red bars below zero = emissions higher than planned (needs attention)")
 
     st.divider()
     # --- SCOPE BREAKDOWN ---
