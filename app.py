@@ -1098,9 +1098,9 @@ elif active == "Overview":
         else:
             st.info(f"No annual variance to display for the selected markets up to {C.CURRENT_YEAR}.")
 
-    # ---------------- VIEW 5: BASELINE VS 2035 BY SCOPE ----------------
+    # ---------------- VIEW 5: SCOPE EMISSIONS ----------------
     else:
-        st.markdown("#### 2021 baseline vs 2035 target — side by side by scope")
+        st.markdown("#### Scope Emissions")
         scope_base, scope_end = _scope_baseline_and_2035(scenario, cov)
         comp_rows = []
         for s in SCOPE_ORDER:
@@ -1276,12 +1276,12 @@ elif active == "Initiative Status":
                     st.metric("Impact", f"{d['impact']:,.0f} t")
                     st.metric("Effort", f"{score:.1f}/5", delta=f"{band} effort", delta_color="off")
                 with col3:
-                    if st.button("View Category →", key=f"view_cat_{name}"):
-                        st.session_state.current_page = driver
-                        st.rerun()
-                    if st.button("View", key=f"view_bc_{name}"):
+                    if st.button("View Details", key=f"view_bc_{name[:20]}"):
                         st.session_state.selected_initiative_for_bc = name
                         st.session_state.show_business_case = True
+                        st.rerun()
+                    if st.button("View Category →", key=f"view_cat_{name[:20]}"):
+                        st.session_state.current_page = driver
                         st.rerun()
                 st.markdown('</div>', unsafe_allow_html=True)
 
