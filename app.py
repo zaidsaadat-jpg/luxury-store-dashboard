@@ -897,16 +897,16 @@ elif active == "Overview":
     if view == "trajectory":
         st.markdown("#### Annual emissions vs the committed pathway")
 
-        ahead_y, behind_y, cdata = [], [], []
+        bar_y, bar_colors, cdata = [], [], []
         for y in years:
             a, p = actual_series[y], plan_series[y]
             is_ahead = a <= p + 1e-9
-            ahead_y.append(a if is_ahead else None)
-            behind_y.append(None if is_ahead else a)
-            cdata.append([p, p - a])
+            bar_y.append(a)
+            bar_colors.append(P["green"] if is_ahead else P["oxblood"])
+            cdata.append([p, p - a, "At or ahead of plan" if is_ahead else "Behind plan"])
 
         hover = (
-            "<b>%{x}</b><br>"
+            "<b>%{x}</b> (%{customdata[2]})<br>"
             "Actual / forecast: %{y:,.0f} tCO₂e<br>"
             "Plan: %{customdata[0]:,.0f} tCO₂e<br>"
             "Reduction beyond plan: %{customdata[1]:+,.0f} tCO₂e"
@@ -914,28 +914,40 @@ elif active == "Overview":
         )
         fig = go.Figure()
         fig.add_trace(go.Bar(
-            x=years_str, y=ahead_y, name="At or ahead of plan",
-            marker_color=P["green"], marker_line_color="white", marker_line_width=0.5,
-            customdata=cdata, hovertemplate=hover,
+            x=years_str,
+            y=bar_y,
+            name="Annual emissions",
+            marker_color=bar_colors,
+            marker_line_color="white",
+            marker_line_width=0.5,
+            customdata=cdata,
+            hovertemplate=hover,
+            showlegend=False,
         ))
-        fig.add_trace(go.Bar(
-            x=years_str, y=behind_y, name="Behind plan",
-            marker_color=P["oxblood"], marker_line_color="white", marker_line_width=0.5,
-            customdata=cdata, hovertemplate=hover,
-        ))
-        fig.add_vline(x=str(C.CURRENT_YEAR), line_width=2, line_dash="dot", line_color=P["bronze"])
-        fig.add_annotation(
-            x=str(C.CURRENT_YEAR), y=1.02, yref="paper",
-            text=f"Now ({C.CURRENT_YEAR})", showarrow=False,
-            font=dict(size=11, color=P["bronze"]), yanchor="bottom",
-        )
+        # Dummy traces so legend clearly shows Green vs Red
+        fig.add_trace(go.Bar(x=[None], y=[None], name="At or ahead of plan", marker_color=P["green"]))
+        fig.add_trace(go.Bar(x=[None], y=[None], name="Behind plan", marker_color=P["oxblood"]))
+
+        if str(C.CURRENT_YEAR) in years_str:
+            fig.add_shape(
+                type="line",
+                x0=str(C.CURRENT_YEAR), x1=str(C.CURRENT_YEAR),
+                y0=0, y1=1, xref="x", yref="paper",
+                line=dict(color=P["bronze"], width=2, dash="dot"),
+            )
+            fig.add_annotation(
+                x=str(C.CURRENT_YEAR), y=1.02, xref="x", yref="paper",
+                text=f"Now ({C.CURRENT_YEAR})", showarrow=False,
+                font=dict(size=11, color=P["bronze"]), yanchor="bottom",
+            )
+
         fig.update_layout(
-            height=CHART_HEIGHT, barmode="stack", bargap=0.25,
+            height=CHART_HEIGHT, barmode="overlay", bargap=0.25,
             margin=CHART_MARGIN, hovermode="x unified",
             plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
             xaxis=dict(title="Year", type="category", fixedrange=True),
             yaxis=dict(title="Annual emissions (tCO₂e / yr)", gridcolor=P["grid"],
-                       tickformat=",.0f", fixedrange=True),
+                       tickformat=",.0f", rangemode="tozero", fixedrange=True),
             legend=dict(title="Performance vs plan", orientation="h",
                         y=-0.18, x=0.5, xanchor="center"),
         )
@@ -943,7 +955,7 @@ elif active == "Overview":
             "**Reading this chart** — each bar is total annual emissions for the selected markets. "
             "**Green** = at or below the committed pathway for that year; **red** = above it. "
             "Hover any bar to see the plan value and the gap. Bars left of the dotted line are "
-            "actuals; to the right they are forecast. No secondary axis."
+            "actuals; to the right they are forecast."
         )
         bar_event = _safe_plotly(fig, key="ov_bar")
         clicked = _clicked_value(bar_event, "ov_bar", field="x")
@@ -1007,41 +1019,6 @@ elif active == "Overview":
                 _safe_plotly(fig_m, key="ov_monthly", selection=False)
 
     # ---------------- VIEW 3: CUMULATIVE BY DRIVER ----------------
-    elif view == "cumulative":
-        st.markdown("#### Driver mix by year — share of each year's reduction")
-        drv_annual = _driver_annual_for_scenario(scenario, country_filter)
-        stack_rows = []
-        for y in years:
-            total_y = sum(drv_annual.get(d, {}).get(y, 0.0) for d in C.INITIATIVES)
-            if total_y <= 0:
-                continue
-            for drv in C.INITIATIVES:
-                amt = drv_annual.get(drv, {}).get(y, 0.0)
-                if amt > 0:
-                    stack_rows.append({"Year": str(y), "Driver": drv, "tCO2e": amt})
-        if stack_rows:
-            stack_df = pd.DataFrame(stack_rows)
-            fig_st = px.bar(stack_df, x="Year", y="tCO2e", color="Driver",
-                            color_discrete_map=C.DRIVER_COLORS, barmode="relative")
-            fig_st.update_layout(
-                height=CHART_HEIGHT, margin=dict(t=40, b=200, l=10, r=10),
-                barnorm="percent", bargap=0.15,
-                xaxis=dict(title="Year", type="category", fixedrange=True),
-                yaxis=dict(title="% of that year's reduction", gridcolor=P["grid"],
-                           range=[0, 100], fixedrange=True),
-                legend=dict(title="Driver", orientation="h", y=-0.40, x=0.5,
-                            xanchor="center", font=dict(size=9)),
-                plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
-            )
-            st.caption(
-                "Every bar is normalised to 100% — this shows the **mix** of levers, not the "
-                "absolute tonnage. Use the Trajectory or Variance view for volumes."
-            )
-            _safe_plotly(fig_st, key="ov_cum", selection=False)
-        else:
-            st.info("No driver-level reductions in scope.")
-
-    # ---------------- VIEW 4: VARIANCE VS PLAN (stacked by driver) ----------------
     elif view == "variance":
         st.markdown("#### Where the outperformance comes from — cumulative reduction beyond plan")
         st.caption(
@@ -1051,6 +1028,7 @@ elif active == "Overview":
 
         cum_by_driver = _driver_cum_reduction_by_year(scenario, country_filter)
         var_rows = []
+        active_years_str = [str(y) for y in years if y != C.BASELINE_YEAR]
         for y in years:
             if y == C.BASELINE_YEAR:
                 continue
@@ -1067,25 +1045,33 @@ elif active == "Overview":
             fig_var = px.bar(
                 var_df, x="Year", y="Extra reduction (tCO₂e)", color="Driver",
                 color_discrete_map=C.DRIVER_COLORS, barmode="stack",
+                category_orders={"Year": active_years_str},
                 hover_data={"Phase": True},
             )
-            fig_var.add_hline(y=0, line_width=2, line_color=P["grey"],
-                              annotation_text="Committed pathway (zero variance)",
-                              annotation_position="bottom right",
-                              annotation_font_size=10)
-            fig_var.add_vline(x=str(C.CURRENT_YEAR), line_width=2, line_dash="dot",
-                              line_color=P["bronze"])
-            fig_var.add_annotation(
-                x=str(C.CURRENT_YEAR), y=1.02, yref="paper",
-                text=f"Now ({C.CURRENT_YEAR})", showarrow=False,
-                font=dict(size=11, color=P["bronze"]), yanchor="bottom",
+            fig_var.add_hline(
+                y=0, line_width=2, line_color=P["grey"],
+                annotation_text="Committed pathway (zero variance)",
+                annotation_position="bottom right",
+                annotation_font_size=10,
             )
+            if str(C.CURRENT_YEAR) in active_years_str:
+                fig_var.add_shape(
+                    type="line",
+                    x0=str(C.CURRENT_YEAR), x1=str(C.CURRENT_YEAR),
+                    y0=0, y1=1, xref="x", yref="paper",
+                    line=dict(color=P["bronze"], width=2, dash="dot"),
+                )
+                fig_var.add_annotation(
+                    x=str(C.CURRENT_YEAR), y=1.02, xref="x", yref="paper",
+                    text=f"Now ({C.CURRENT_YEAR})", showarrow=False,
+                    font=dict(size=11, color=P["bronze"]), yanchor="bottom",
+                )
             fig_var.update_layout(
                 height=CHART_HEIGHT + 60, margin=dict(t=40, b=200, l=10, r=10),
                 bargap=0.20, hovermode="x unified",
                 xaxis=dict(title="Year", type="category", fixedrange=True),
                 yaxis=dict(title="Cumulative reduction beyond plan (tCO₂e)",
-                           gridcolor=P["grid"], tickformat=",.0f", fixedrange=True),
+                           gridcolor=P["grid"], tickformat=",.0f", rangemode="tozero", fixedrange=True),
                 legend=dict(title="Driver (origin of variance)", orientation="h",
                             y=-0.32, x=0.5, xanchor="center", font=dict(size=9)),
                 plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
@@ -1113,6 +1099,7 @@ elif active == "Overview":
                 st.dataframe(pivot.round(1), use_container_width=True)
         else:
             st.info("No variance to display for the selected markets.")
+
 
     # ---------------- VIEW 5: BASELINE VS 2035 BY SCOPE ----------------
     else:
