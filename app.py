@@ -849,7 +849,7 @@ elif active == "Overview":
 
     # ---- VIEW SELECTOR (5 views) ----
     mode_labels = ["Trajectory", "Monthly detail", "Cumulative by driver",
-                   "Variance vs plan", "Baseline vs 2035"]
+                   "Variance vs plan", "Scope Emissions"]
     mode_keys = ["trajectory", "detail", "cumulative", "variance", "baseline_2035"]
     if st.session_state.get("view_mode") not in mode_keys:
         st.session_state.view_mode = "trajectory"
