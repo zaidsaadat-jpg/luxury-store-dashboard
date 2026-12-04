@@ -871,31 +871,54 @@ elif active == "Overview":
         traj_rows = []
         for y in years:
             a, p = float(actual_series[y]), float(plan_series[y])
-            status_lbl = "At or ahead of plan" if a <= p + 1e-6 else "Behind plan"
+            is_ahead = a <= p + 1e-6
+            is_actual = y <= C.CURRENT_YEAR
+            
+            if is_actual and is_ahead:
+                status_lbl = "Actual (On/Ahead of plan)"
+                color = P["green"]
+            elif is_actual and not is_ahead:
+                status_lbl = "Actual (Behind plan)"
+                color = P["oxblood"]
+            elif not is_actual and is_ahead:
+                status_lbl = "Forecast (On/Ahead of plan)"
+                color = "#8FBC8F"  # Light green
+            else:
+                status_lbl = "Forecast (Behind plan)"
+                color = "#E9967A"  # Light red
+                
             traj_rows.append({
                 "Year": str(y),
                 "Emissions (tCO₂e)": a,
                 "Plan (tCO₂e)": p,
                 "Variance (tCO₂e)": p - a,
                 "Status": status_lbl,
+                "Color": color
             })
         traj_df = pd.DataFrame(traj_rows)
 
-        fig = px.bar(
-            traj_df,
-            x="Year",
-            y="Emissions (tCO₂e)",
-            color="Status",
-            color_discrete_map={
-                "At or ahead of plan": P["green"],
-                "Behind plan": P["oxblood"],
-            },
-            hover_data={
-                "Plan (tCO₂e)": ":,.0f",
-                "Variance (tCO₂e)": ":+,.0f",
-                "Status": True,
-            },
-        )
+        fig = go.Figure()
+        fig.add_trace(go.Bar(
+            x=traj_df["Year"],
+            y=traj_df["Emissions (tCO₂e)"],
+            marker_color=traj_df["Color"],
+            hovertemplate=(
+                "<b>%{x}</b> (%{customdata[2]})<br>"
+                "Emissions: %{y:,.0f} tCO₂e<br>"
+                "Plan: %{customdata[0]:,.0f} tCO₂e<br>"
+                "Variance: %{customdata[1]:+,.0f} tCO₂e"
+                "<extra></extra>"
+            ),
+            customdata=traj_df[["Plan (tCO₂e)", "Variance (tCO₂e)", "Status"]].values,
+            name="Emissions"
+        ))
+        
+        # Dummy traces for clean legend
+        fig.add_trace(go.Bar(x=[None], y=[None], name="Actual (On/Ahead)", marker_color=P["green"]))
+        fig.add_trace(go.Bar(x=[None], y=[None], name="Actual (Behind)", marker_color=P["oxblood"]))
+        fig.add_trace(go.Bar(x=[None], y=[None], name="Forecast (On/Ahead)", marker_color="#8FBC8F"))
+        fig.add_trace(go.Bar(x=[None], y=[None], name="Forecast (Behind)", marker_color="#E9967A"))
+
         fig.add_trace(go.Scatter(
             x=traj_df["Year"],
             y=traj_df["Plan (tCO₂e)"],
@@ -917,9 +940,9 @@ elif active == "Overview":
         )
         st.plotly_chart(fig, use_container_width=True, key="ov_bar_clean")
         st.caption(
-            f"**Reading this chart** — bars show actual/forecast annual emissions (**Green** = at or below plan; "
-            f"**Red** = above plan). The dashed gold line is the committed 1.5°C pathway. "
-            f"Years up to **{C.CURRENT_YEAR}** are actuals; **{C.CURRENT_YEAR + 1}–{C.TARGET_YEAR}** are forecast."
+            f"**Reading this chart** — bars show annual emissions. **Solid colors** = actuals up to {C.CURRENT_YEAR}; "
+            f"**lighter colors** = forecast. Green = at or below plan; Red = above plan. "
+            f"The dashed gold line is the committed 1.5°C pathway."
         )
 
     # ---------------- VIEW 2: MONTHLY DETAIL ----------------
@@ -998,72 +1021,82 @@ elif active == "Overview":
 
     # ---------------- VIEW 4: VARIANCE VS PLAN ----------------
     elif view == "variance":
-        st.markdown("#### Where the outperformance comes from — cumulative reduction beyond plan")
+        st.markdown(f"#### Annual excess reduction vs plan (Up to {C.CURRENT_YEAR})")
         st.caption(
-            "Each segment is the extra reduction one driver has delivered **on top of** the "
-            "committed pathway, cumulated from 2021. Above zero = ahead of plan."
+            "Shows the extra reduction delivered each year **on top of** the committed pathway. "
+            "Positive values = ahead of plan. Only historical years are shown."
         )
 
-        cum_by_driver = _driver_cum_reduction_by_year(scenario, country_filter)
+        profile = _scaled_stage_profile(_scenario_multiplier(scenario))
+        cf = {d: calc.country_factor(d, country_filter) for d in C.DRIVER_TO_STAGE}
+        
         var_rows = []
-        active_years_str = [str(y) for y in years if y != C.BASELINE_YEAR]
-        for y in years:
-            if y == C.BASELINE_YEAR:
-                continue
-            for drv in C.DRIVER_TO_STAGE:
-                extra = float(cum_by_driver.get(drv, {}).get(y, 0.0) * (DELIVERY_UPLIFT - 1.0))
-                if extra > 0.01:
-                    var_rows.append({
-                        "Year": str(y),
-                        "Driver": drv,
-                        "Extra reduction (tCO₂e)": extra,
-                        "Phase": "Actual" if y <= C.CURRENT_YEAR else "Forecast",
-                    })
+        # Only loop from baseline + 1 up to CURRENT_YEAR
+        for y in range(C.BASELINE_YEAR + 1, C.CURRENT_YEAR + 1):
+            for stage, baseline in M["lca_stages"].items():
+                r_y = profile.get(stage, {}).get(y, 0.0)
+                r_prev = profile.get(stage, {}).get(y - 1, 0.0)
+                inc = baseline * (r_y - r_prev)
+                if inc <= 0:
+                    continue
+                for drv, share in C.STAGE_DRIVER_MAP.get(stage, {}).items():
+                    planned_inc = inc * share * cf.get(drv, 0.0)
+                    # Annual excess is the planned increment multiplied by the uplift factor
+                    excess = planned_inc * (DELIVERY_UPLIFT - 1.0)
+                    if excess > 0.01:
+                        var_rows.append({
+                            "Year": str(y),
+                            "Driver": drv,
+                            "Annual excess reduction (tCO₂e)": excess,
+                        })
 
         if var_rows:
             var_df = pd.DataFrame(var_rows)
+            active_years_str = [str(y) for y in range(C.BASELINE_YEAR + 1, C.CURRENT_YEAR + 1)]
+            
             fig_var = px.bar(
                 var_df,
                 x="Year",
-                y="Extra reduction (tCO₂e)",
+                y="Annual excess reduction (tCO₂e)",
                 color="Driver",
                 color_discrete_map=C.DRIVER_COLORS,
                 barmode="stack",
                 category_orders={"Year": active_years_str},
-                hover_data={"Phase": True, "Extra reduction (tCO₂e)": ":,.1f"},
+                hover_data={"Annual excess reduction (tCO₂e)": ":,.1f"},
             )
             fig_var.update_layout(
-                height=500,
-                margin=dict(t=90, b=40, l=10, r=10),
+                height=460,
+                margin=dict(t=60, b=40, l=10, r=10),
                 bargap=0.22,
                 xaxis=dict(title="Year", type="category", fixedrange=True),
                 yaxis=dict(
-                    title="Cumulative reduction beyond plan (tCO₂e)",
+                    title="Annual excess reduction (tCO₂e)",
                     gridcolor=P["grid"],
                     tickformat=",.0f",
                     rangemode="tozero",
                     fixedrange=True,
                 ),
-                legend=dict(title="", orientation="h", y=1.02, yanchor="bottom", x=0, font=dict(size=9)),
+                legend=dict(title="Driver", orientation="h", y=1.02, yanchor="bottom", x=0, font=dict(size=9)),
                 plot_bgcolor="rgba(0,0,0,0)",
                 paper_bgcolor="rgba(0,0,0,0)",
             )
             st.plotly_chart(fig_var, use_container_width=True, key="ov_variance_clean")
 
-            extra_now = var_df.loc[var_df["Year"] == str(C.CURRENT_YEAR), "Extra reduction (tCO₂e)"].sum()
-            extra_2035 = var_df.loc[var_df["Year"] == str(C.TARGET_YEAR), "Extra reduction (tCO₂e)"].sum()
-            v1, v2, v3 = st.columns(3)
-            v1.metric(f"Extra reduction to {C.CURRENT_YEAR}", f"{extra_now:,.0f} tCO₂e")
-            v2.metric(f"Extra reduction by {C.TARGET_YEAR}", f"{extra_2035:,.0f} tCO₂e")
-            v3.metric("Status", "On track" if on_track else "Behind plan")
+            # Metrics for current year and total historical excess
+            excess_now = var_df.loc[var_df["Year"] == str(C.CURRENT_YEAR), "Annual excess reduction (tCO₂e)"].sum()
+            total_excess = var_df["Annual excess reduction (tCO₂e)"].sum()
+            
+            v1, v2 = st.columns(2)
+            v1.metric(f"Annual excess in {C.CURRENT_YEAR}", f"{excess_now:,.0f} tCO₂e")
+            v2.metric(f"Total excess (2022–{C.CURRENT_YEAR})", f"{total_excess:,.0f} tCO₂e")
 
-            with st.expander("Show the variance table"):
+            with st.expander("Show the annual variance table"):
                 pivot = var_df.pivot_table(index="Year", columns="Driver",
-                                           values="Extra reduction (tCO₂e)", aggfunc="sum").fillna(0.0)
+                                           values="Annual excess reduction (tCO₂e)", aggfunc="sum").fillna(0.0)
                 pivot["Total"] = pivot.sum(axis=1)
                 st.dataframe(pivot.round(1), use_container_width=True)
         else:
-            st.info("No variance to display for the selected markets.")
+            st.info(f"No annual variance to display for the selected markets up to {C.CURRENT_YEAR}.")
 
     # ---------------- VIEW 5: BASELINE VS 2035 BY SCOPE ----------------
     else:
