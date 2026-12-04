@@ -15,21 +15,40 @@ st.set_page_config(
     layout="wide", initial_sidebar_state="expanded",
 )
 
-P = {
-    "ink": "#1F1F1F", "gold": "#B08D57", "bronze": "#8A7044",
-    "sage": "#3D5A4A", "green": "#2E4A3A", "grey": "#8A8A8A",
-    "oxblood": "#6B2C2C", "grid": "#E8E5E0",
-}
+# ============================================================================
+# SAFEGUARD: Normalize all dictionary keys to strip trailing spaces in memory.
+# This guarantees lookups (e.g., "Hong Kong") work even if constants.py has "Hong Kong ".
+# ============================================================================
+def _normalize_key(k):
+    return k.strip() if isinstance(k, str) else k
 
-CHART_HEIGHT = 480
-CHART_MARGIN = dict(t=40, b=40, l=10, r=10)
+def _normalize_dict(d):
+    if isinstance(d, dict):
+        return {_normalize_key(k): _normalize_dict(v) for k, v in d.items()}
+    elif isinstance(d, list):
+        return [_normalize_dict(item) for item in d]
+    return d
+
+C.MARKETS = [_normalize_key(m) for m in C.MARKETS]
+C.COUNTRY_WEIGHTS = _normalize_dict(C.COUNTRY_WEIGHTS)
+C.LCA_STAGES = _normalize_dict(C.LCA_STAGES)
+C.STAGE_REDUCTION_PROFILE = _normalize_dict(C.STAGE_REDUCTION_PROFILE)
+C.DRIVER_TO_STAGE = _normalize_dict(C.DRIVER_TO_STAGE)
+C.STAGE_DRIVER_MAP = _normalize_dict(C.STAGE_DRIVER_MAP)
+C.DRIVER_SCOPES = _normalize_dict(C.DRIVER_SCOPES)
+C.DRIVER_COLORS = _normalize_dict(C.DRIVER_COLORS)
+C.DRIVER_DEFINITIONS = _normalize_dict(C.DRIVER_DEFINITIONS)
+C.SCOPE_DEFINITIONS = _normalize_dict(C.SCOPE_DEFINITIONS)
+C.ACTION_PLANS = _normalize_dict(C.ACTION_PLANS)
+C.DRIVER_STRUCTURE = _normalize_dict(C.DRIVER_STRUCTURE)
+C.INITIATIVES = _normalize_dict(C.INITIATIVES)
+C.MONTHLY_PATTERNS = _normalize_dict(C.MONTHLY_PATTERNS)
+# ============================================================================
 
 # Initiatives deliver 15% MORE reduction than the committed pathway.
-# This is what puts the portfolio ahead of plan. 1.00 = exactly on plan.
 DELIVERY_UPLIFT = 1.15
 
-# How each LCA stage maps to GHG Protocol scopes (for the baseline vs 2035 view).
-# Operations is split: refrigerants = Scope 1, purchased electricity = Scope 2.
+# How each LCA stage maps to GHG Protocol scopes (for baseline vs 2035 view).
 STAGE_SCOPE_SPLIT = {
     "Raw material extraction": {"Scope 3": 1.0},
     "Manufacturing / production": {"Scope 3": 1.0},
@@ -41,7 +60,15 @@ STAGE_SCOPE_SPLIT = {
     "End of life (waste, take-back)": {"Scope 3": 1.0},
 }
 SCOPE_ORDER = ["Scope 1", "Scope 2", "Scope 3"]
-SCOPE_COLORS = {"Scope 1": "#76B7B2", "Scope 2": "#4E79A7", "Scope 3": "#59A14F"}
+
+P = {
+    "ink": "#1F1F1F", "gold": "#B08D57", "bronze": "#8A7044",
+    "sage": "#3D5A4A", "green": "#2E4A3A", "grey": "#8A8A8A",
+    "oxblood": "#6B2C2C", "grid": "#E8E5E0",
+}
+
+CHART_HEIGHT = 480
+CHART_MARGIN = dict(t=40, b=40, l=10, r=10)
 
 st.markdown(
     """
@@ -99,9 +126,6 @@ st.markdown(
 )
 
 
-# ----------------------------------------------------------------------------
-# MODEL STATE
-# ----------------------------------------------------------------------------
 def _init_model():
     if "model" not in st.session_state:
         st.session_state.model = {
@@ -112,10 +136,8 @@ def _init_model():
             "scenario_multipliers": copy.deepcopy(C.SCENARIOS),
         }
 
-
 _init_model()
 M = st.session_state.model
-
 
 def _rebuild_derived():
     lca = M["lca_stages"]
@@ -141,10 +163,8 @@ def _rebuild_derived():
                 out[drv][y] = out[drv].get(y, 0.0) + inc * share
     C.INITIATIVES = out
 
-
 def _scenario_multiplier(scenario_name):
     return M["scenario_multipliers"].get(scenario_name, 1.0)
-
 
 def _scaled_stage_profile(mult):
     return {
@@ -152,9 +172,7 @@ def _scaled_stage_profile(mult):
         for stage, prof in M["stage_profile"].items()
     }
 
-
 def _plan_for(scenario_name):
-    """Committed pathway: annual emissions the plan says we should be at."""
     profile = _scaled_stage_profile(_scenario_multiplier(scenario_name))
     plan = {}
     for y in range(C.BASELINE_YEAR, C.TARGET_YEAR + 1):
@@ -165,19 +183,15 @@ def _plan_for(scenario_name):
         plan[y] = remaining
     return plan
 
-
 def _plan_series(scenario_name, cov):
     return {y: v * cov for y, v in _plan_for(scenario_name).items()}
 
-
 def _actual_series(plan_series, base_v):
-    """Actual (to date) / forecast (future) = plan reduction x delivery uplift."""
     out = {}
     for y, planned in plan_series.items():
         planned_reduction = base_v - planned
         out[y] = base_v - planned_reduction * DELIVERY_UPLIFT
     return out
-
 
 def _driver_cumulative_for_scenario(scenario_name, countries):
     profile = _scaled_stage_profile(_scenario_multiplier(scenario_name))
@@ -188,7 +202,6 @@ def _driver_cumulative_for_scenario(scenario_name, countries):
         for drv, share in C.STAGE_DRIVER_MAP.get(stage, {}).items():
             driver_cum[drv] += total_reduction * share * calc.country_factor(drv, countries)
     return driver_cum
-
 
 def _driver_annual_for_scenario(scenario_name, countries):
     profile = _scaled_stage_profile(_scenario_multiplier(scenario_name))
@@ -204,9 +217,7 @@ def _driver_annual_for_scenario(scenario_name, countries):
                 out[drv][y] = out[drv].get(y, 0.0) + inc * share * calc.country_factor(drv, countries)
     return out
 
-
 def _driver_cum_reduction_by_year(scenario_name, countries):
-    """Per driver, cumulative PLANNED reduction from baseline up to each year."""
     profile = _scaled_stage_profile(_scenario_multiplier(scenario_name))
     cf = {d: calc.country_factor(d, countries) for d in C.DRIVER_TO_STAGE}
     out = {d: {} for d in C.DRIVER_TO_STAGE}
@@ -222,7 +233,6 @@ def _driver_cum_reduction_by_year(scenario_name, countries):
             out[d][y] = acc[d]
     return out
 
-
 def _scope_baseline_and_2035(scenario_name, cov):
     profile = _scaled_stage_profile(_scenario_multiplier(scenario_name))
     base = {s: 0.0 for s in SCOPE_ORDER}
@@ -235,10 +245,6 @@ def _scope_baseline_and_2035(scenario_name, cov):
             end[scope] += stage_base * w * (1 - r35) * cov
     return base, end
 
-
-# ----------------------------------------------------------------------------
-# HELPERS
-# ----------------------------------------------------------------------------
 def _effort_label(score):
     if score <= 2.0:
         return "Low"
@@ -246,9 +252,7 @@ def _effort_label(score):
         return "Medium"
     return "High"
 
-
 def _initiative_description(name, driver=None):
-    """Never returns a placeholder — falls back to a driver-level description."""
     raw = C.INITIATIVE_DESCRIPTIONS.get(name) or C.INITIATIVE_DESCRIPTIONS.get(str(name).strip())
     if raw and str(raw).strip():
         return str(raw).strip()
@@ -260,7 +264,6 @@ def _initiative_description(name, driver=None):
         f"a validated initiative-level business case is still to be documented."
     )
 
-
 def _get_selection(key):
     state = st.session_state.get(key)
     if state and isinstance(state, dict):
@@ -268,7 +271,6 @@ def _get_selection(key):
         if hasattr(sel, "get"):
             return sel.get("points", []) or []
     return []
-
 
 def _clicked_value(event, key, field="x"):
     pts = _get_selection(key)
@@ -282,7 +284,6 @@ def _clicked_value(event, key, field="x"):
         return None
     p = pts[0]
     return p.get(field) or p.get("label")
-
 
 def _clicked_pie_driver(event, key):
     pts = _get_selection(key)
@@ -305,24 +306,6 @@ def _clicked_pie_driver(event, key):
         return lbl
     return None
 
-
-def _safe_plotly(fig, key, selection=True):
-    try:
-        if selection:
-            return st.plotly_chart(
-                fig, key=key, use_container_width=True,
-                on_select="rerun", selection_mode="points",
-            )
-        st.plotly_chart(fig, key=key, use_container_width=True)
-        return None
-    except TypeError:
-        st.plotly_chart(fig, key=key, use_container_width=True)
-        return None
-
-
-# ----------------------------------------------------------------------------
-# NAVIGATION
-# ----------------------------------------------------------------------------
 NAV_ITEMS = [
     ("Views", [
         ("Overview", "Portfolio trajectory & progress"),
@@ -397,10 +380,6 @@ VALUE_CHAIN = [
     {"title": "End of life", "desc": "Waste diversion, take-back, recycling of store fixtures, VM, packaging.", "lca_stages": ["End of life (waste, take-back)"]},
 ]
 
-
-# ----------------------------------------------------------------------------
-# SHARED RENDERERS
-# ----------------------------------------------------------------------------
 def _initiative_gantt(opportunities, country_filter, key_suffix, scenario_name):
     mult = _scenario_multiplier(scenario_name)
     offsets = [C.COUNTRY_ROLLOUT_LAG.get(c, 0) for c in country_filter]
@@ -474,9 +453,7 @@ def _initiative_gantt(opportunities, country_filter, key_suffix, scenario_name):
 
 
 def render_opportunity_tab(opportunities, scope_area_key, country_filter, key_suffix, scenario_name):
-    """Header is rendered by the caller so the driver dropdown sits below the headline."""
     mult = _scenario_multiplier(scenario_name)
-
     st.markdown("#### Full scope of items assessed")
     dd_cum = DD.cumulative_drill_down(scope_area_key, country_filter)
     driver_total = dd_cum.get("total", 0.0) * mult
@@ -729,7 +706,6 @@ if st.session_state.show_business_case and st.session_state.selected_initiative_
 elif active == "Overview":
     st.subheader("Absolute emissions trajectory, 2021–2035")
 
-    # ---- Portfolio-level figures (gauge is NOT affected by the market filter below)
     base_full = sum(M["lca_stages"].values())
     plan_full = _plan_series(scenario, 1.0)
     actual_full = _actual_series(plan_full, base_full)
@@ -748,7 +724,6 @@ elif active == "Overview":
     k5.metric("Boutiques (portfolio)", f"{sum(C.STORE_COUNTS.values())}")
     st.caption("Portfolio totals across all four markets. Scenario: " + scenario + f" (×{sc_mult:.2f}).")
 
-    # ---- PROGRESS TRACKING: single gauge + initiative status outline
     st.markdown("### Progress Tracking")
     st.caption("Portfolio-wide, all four markets. Not affected by the market filter further down the page.")
 
@@ -826,7 +801,6 @@ elif active == "Overview":
             st.session_state.current_page = "Initiative Status"
             st.rerun()
 
-    # ---- Gauge legend
     st.markdown(
         f"""
         <div class="gauge-legend">
@@ -848,7 +822,6 @@ elif active == "Overview":
         unsafe_allow_html=True,
     )
 
-    # ---- MARKET FILTER (relocated: below gauge, above the bar chart)
     st.divider()
     country_filter = st.multiselect(
         "Markets in scope — applies to all charts below",
@@ -874,7 +847,7 @@ elif active == "Overview":
         f"{', '.join(country_filter)} · {cov * 100:.0f}% of portfolio emissions"
     )
 
-    # ---- VIEW SELECTOR (5 views)
+    # ---- VIEW SELECTOR (5 views) ----
     mode_labels = ["Trajectory", "Monthly detail", "Cumulative by driver",
                    "Variance vs plan", "Baseline vs 2035"]
     mode_keys = ["trajectory", "detail", "cumulative", "variance", "baseline_2035"]
@@ -883,102 +856,82 @@ elif active == "Overview":
     if "detail_year" not in st.session_state:
         st.session_state.detail_year = C.TARGET_YEAR
 
-    st.radio(
+    selected_label = st.radio(
         "Chart view", mode_labels,
         index=mode_keys.index(st.session_state.view_mode),
         horizontal=True, key="view_widget", label_visibility="collapsed",
-        on_change=lambda: st.session_state.update(
-            view_mode=mode_keys[mode_labels.index(st.session_state.view_widget)]
-        ),
     )
-    view = st.session_state.view_mode
+    view = mode_keys[mode_labels.index(selected_label)]
+    st.session_state.view_mode = view
 
-    # ---------------- VIEW 1: TRAJECTORY (bars only) ----------------
+    # ---------------- VIEW 1: TRAJECTORY ----------------
     if view == "trajectory":
         st.markdown("#### Annual emissions vs the committed pathway")
 
-        bar_y, bar_colors, cdata = [], [], []
+        traj_rows = []
         for y in years:
-            a, p = actual_series[y], plan_series[y]
-            is_ahead = a <= p + 1e-9
-            bar_y.append(a)
-            bar_colors.append(P["green"] if is_ahead else P["oxblood"])
-            cdata.append([p, p - a, "At or ahead of plan" if is_ahead else "Behind plan"])
+            a, p = float(actual_series[y]), float(plan_series[y])
+            status_lbl = "At or ahead of plan" if a <= p + 1e-6 else "Behind plan"
+            traj_rows.append({
+                "Year": str(y),
+                "Emissions (tCO₂e)": a,
+                "Plan (tCO₂e)": p,
+                "Variance (tCO₂e)": p - a,
+                "Status": status_lbl,
+            })
+        traj_df = pd.DataFrame(traj_rows)
 
-        hover = (
-            "<b>%{x}</b> (%{customdata[2]})<br>"
-            "Actual / forecast: %{y:,.0f} tCO₂e<br>"
-            "Plan: %{customdata[0]:,.0f} tCO₂e<br>"
-            "Reduction beyond plan: %{customdata[1]:+,.0f} tCO₂e"
-            "<extra></extra>"
+        fig = px.bar(
+            traj_df,
+            x="Year",
+            y="Emissions (tCO₂e)",
+            color="Status",
+            color_discrete_map={
+                "At or ahead of plan": P["green"],
+                "Behind plan": P["oxblood"],
+            },
+            hover_data={
+                "Plan (tCO₂e)": ":,.0f",
+                "Variance (tCO₂e)": ":+,.0f",
+                "Status": True,
+            },
         )
-        fig = go.Figure()
-        fig.add_trace(go.Bar(
-            x=years_str,
-            y=bar_y,
-            name="Annual emissions",
-            marker_color=bar_colors,
-            marker_line_color="white",
-            marker_line_width=0.5,
-            customdata=cdata,
-            hovertemplate=hover,
-            showlegend=False,
+        fig.add_trace(go.Scatter(
+            x=traj_df["Year"],
+            y=traj_df["Plan (tCO₂e)"],
+            mode="lines+markers",
+            name="Committed pathway (Plan)",
+            line=dict(color=P["gold"], width=2.5, dash="dash"),
+            marker=dict(size=6, color=P["gold"]),
         ))
-        # Dummy traces so legend clearly shows Green vs Red
-        fig.add_trace(go.Bar(x=[None], y=[None], name="At or ahead of plan", marker_color=P["green"]))
-        fig.add_trace(go.Bar(x=[None], y=[None], name="Behind plan", marker_color=P["oxblood"]))
-
-        if str(C.CURRENT_YEAR) in years_str:
-            fig.add_shape(
-                type="line",
-                x0=str(C.CURRENT_YEAR), x1=str(C.CURRENT_YEAR),
-                y0=0, y1=1, xref="x", yref="paper",
-                line=dict(color=P["bronze"], width=2, dash="dot"),
-            )
-            fig.add_annotation(
-                x=str(C.CURRENT_YEAR), y=1.02, xref="x", yref="paper",
-                text=f"Now ({C.CURRENT_YEAR})", showarrow=False,
-                font=dict(size=11, color=P["bronze"]), yanchor="bottom",
-            )
-
         fig.update_layout(
-            height=CHART_HEIGHT, barmode="overlay", bargap=0.25,
-            margin=CHART_MARGIN, hovermode="x unified",
-            plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
+            height=460,
+            bargap=0.25,
+            margin=dict(t=60, b=40, l=10, r=10),
+            plot_bgcolor="rgba(0,0,0,0)",
+            paper_bgcolor="rgba(0,0,0,0)",
             xaxis=dict(title="Year", type="category", fixedrange=True),
             yaxis=dict(title="Annual emissions (tCO₂e / yr)", gridcolor=P["grid"],
                        tickformat=",.0f", rangemode="tozero", fixedrange=True),
-            legend=dict(title="Performance vs plan", orientation="h",
-                        y=-0.18, x=0.5, xanchor="center"),
+            legend=dict(title="", orientation="h", y=1.02, yanchor="bottom", x=0),
         )
+        st.plotly_chart(fig, use_container_width=True, key="ov_bar_clean")
         st.caption(
-            "**Reading this chart** — each bar is total annual emissions for the selected markets. "
-            "**Green** = at or below the committed pathway for that year; **red** = above it. "
-            "Hover any bar to see the plan value and the gap. Bars left of the dotted line are "
-            "actuals; to the right they are forecast."
+            f"**Reading this chart** — bars show actual/forecast annual emissions (**Green** = at or below plan; "
+            f"**Red** = above plan). The dashed gold line is the committed 1.5°C pathway. "
+            f"Years up to **{C.CURRENT_YEAR}** are actuals; **{C.CURRENT_YEAR + 1}–{C.TARGET_YEAR}** are forecast."
         )
-        bar_event = _safe_plotly(fig, key="ov_bar")
-        clicked = _clicked_value(bar_event, "ov_bar", field="x")
-        try:
-            clicked_int = int(clicked) if clicked is not None else None
-        except (ValueError, TypeError):
-            clicked_int = None
-        if clicked_int and clicked_int in plan_series:
-            st.session_state.detail_year = clicked_int
-            st.session_state.view_mode = "detail"
-            st.rerun()
 
     # ---------------- VIEW 2: MONTHLY DETAIL ----------------
     elif view == "detail":
         st.markdown("#### Monthly reduction detail by driver")
-        st.radio(
+        detail_year = st.radio(
             "Year", years,
             index=years.index(st.session_state.detail_year) if st.session_state.detail_year in years else 0,
-            key="year_widget",
-            on_change=lambda: st.session_state.update(detail_year=st.session_state.year_widget),
-            horizontal=True, label_visibility="collapsed",
+            key="year_widget", horizontal=True, label_visibility="collapsed",
         )
-        detail_year = st.session_state.detail_year
+        st.session_state.detail_year = detail_year
+
         if detail_year == C.BASELINE_YEAR:
             st.info(f"{detail_year} is the baseline year — no reductions to show.")
         else:
@@ -1003,22 +956,47 @@ elif active == "Overview":
                     category_orders={"Month": C.MONTH_LABELS},
                 )
                 fig_m.update_layout(
-                    height=CHART_HEIGHT, margin=dict(t=40, b=180, l=10, r=10),
+                    height=480, margin=dict(t=80, b=40, l=10, r=10),
                     barmode="stack", bargap=0.20,
-                    legend=dict(title="Driver", orientation="h", y=-0.35, x=0.5,
-                                xanchor="center", font=dict(size=9)),
+                    legend=dict(title="", orientation="h", y=1.02, yanchor="bottom", x=0, font=dict(size=9)),
                     xaxis=dict(title="Month", fixedrange=True),
                     yaxis=dict(title=f"Reduction in {detail_year} (tCO₂e / month)",
                                gridcolor=P["grid"], tickformat=",.1f", fixedrange=True),
                     plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
                 )
-                st.caption(
-                    "Each bar is one month; coloured segments show which driver delivered the "
-                    "reduction. Seasonality reflects trading and campaign calendars."
-                )
-                _safe_plotly(fig_m, key="ov_monthly", selection=False)
+                st.plotly_chart(fig_m, use_container_width=True, key="ov_monthly_clean")
 
     # ---------------- VIEW 3: CUMULATIVE BY DRIVER ----------------
+    elif view == "cumulative":
+        st.markdown("#### Driver mix by year — share of each year's reduction")
+        drv_annual = _driver_annual_for_scenario(scenario, country_filter)
+        stack_rows = []
+        for y in years:
+            total_y = sum(drv_annual.get(d, {}).get(y, 0.0) for d in C.INITIATIVES)
+            if total_y <= 0:
+                continue
+            for drv in C.INITIATIVES:
+                amt = drv_annual.get(drv, {}).get(y, 0.0)
+                if amt > 0:
+                    stack_rows.append({"Year": str(y), "Driver": drv, "tCO2e": amt})
+        if stack_rows:
+            stack_df = pd.DataFrame(stack_rows)
+            fig_st = px.bar(stack_df, x="Year", y="tCO2e", color="Driver",
+                            color_discrete_map=C.DRIVER_COLORS, barmode="relative")
+            fig_st.update_layout(
+                height=480, margin=dict(t=80, b=40, l=10, r=10),
+                barnorm="percent", bargap=0.15,
+                xaxis=dict(title="Year", type="category", fixedrange=True),
+                yaxis=dict(title="% of that year's reduction", gridcolor=P["grid"],
+                           range=[0, 100], fixedrange=True),
+                legend=dict(title="", orientation="h", y=1.02, yanchor="bottom", x=0, font=dict(size=9)),
+                plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
+            )
+            st.plotly_chart(fig_st, use_container_width=True, key="ov_cum_clean")
+        else:
+            st.info("No driver-level reductions in scope.")
+
+    # ---------------- VIEW 4: VARIANCE VS PLAN ----------------
     elif view == "variance":
         st.markdown("#### Where the outperformance comes from — cumulative reduction beyond plan")
         st.caption(
@@ -1033,50 +1011,44 @@ elif active == "Overview":
             if y == C.BASELINE_YEAR:
                 continue
             for drv in C.DRIVER_TO_STAGE:
-                extra = cum_by_driver.get(drv, {}).get(y, 0.0) * (DELIVERY_UPLIFT - 1.0)
+                extra = float(cum_by_driver.get(drv, {}).get(y, 0.0) * (DELIVERY_UPLIFT - 1.0))
                 if extra > 0.01:
                     var_rows.append({
-                        "Year": str(y), "Driver": drv, "Extra reduction (tCO₂e)": extra,
+                        "Year": str(y),
+                        "Driver": drv,
+                        "Extra reduction (tCO₂e)": extra,
                         "Phase": "Actual" if y <= C.CURRENT_YEAR else "Forecast",
                     })
 
         if var_rows:
             var_df = pd.DataFrame(var_rows)
             fig_var = px.bar(
-                var_df, x="Year", y="Extra reduction (tCO₂e)", color="Driver",
-                color_discrete_map=C.DRIVER_COLORS, barmode="stack",
+                var_df,
+                x="Year",
+                y="Extra reduction (tCO₂e)",
+                color="Driver",
+                color_discrete_map=C.DRIVER_COLORS,
+                barmode="stack",
                 category_orders={"Year": active_years_str},
-                hover_data={"Phase": True},
+                hover_data={"Phase": True, "Extra reduction (tCO₂e)": ":,.1f"},
             )
-            fig_var.add_hline(
-                y=0, line_width=2, line_color=P["grey"],
-                annotation_text="Committed pathway (zero variance)",
-                annotation_position="bottom right",
-                annotation_font_size=10,
-            )
-            if str(C.CURRENT_YEAR) in active_years_str:
-                fig_var.add_shape(
-                    type="line",
-                    x0=str(C.CURRENT_YEAR), x1=str(C.CURRENT_YEAR),
-                    y0=0, y1=1, xref="x", yref="paper",
-                    line=dict(color=P["bronze"], width=2, dash="dot"),
-                )
-                fig_var.add_annotation(
-                    x=str(C.CURRENT_YEAR), y=1.02, xref="x", yref="paper",
-                    text=f"Now ({C.CURRENT_YEAR})", showarrow=False,
-                    font=dict(size=11, color=P["bronze"]), yanchor="bottom",
-                )
             fig_var.update_layout(
-                height=CHART_HEIGHT + 60, margin=dict(t=40, b=200, l=10, r=10),
-                bargap=0.20, hovermode="x unified",
+                height=500,
+                margin=dict(t=90, b=40, l=10, r=10),
+                bargap=0.22,
                 xaxis=dict(title="Year", type="category", fixedrange=True),
-                yaxis=dict(title="Cumulative reduction beyond plan (tCO₂e)",
-                           gridcolor=P["grid"], tickformat=",.0f", rangemode="tozero", fixedrange=True),
-                legend=dict(title="Driver (origin of variance)", orientation="h",
-                            y=-0.32, x=0.5, xanchor="center", font=dict(size=9)),
-                plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
+                yaxis=dict(
+                    title="Cumulative reduction beyond plan (tCO₂e)",
+                    gridcolor=P["grid"],
+                    tickformat=",.0f",
+                    rangemode="tozero",
+                    fixedrange=True,
+                ),
+                legend=dict(title="", orientation="h", y=1.02, yanchor="bottom", x=0, font=dict(size=9)),
+                plot_bgcolor="rgba(0,0,0,0)",
+                paper_bgcolor="rgba(0,0,0,0)",
             )
-            st.plotly_chart(fig_var, use_container_width=True, key="ov_variance")
+            st.plotly_chart(fig_var, use_container_width=True, key="ov_variance_clean")
 
             extra_now = var_df.loc[var_df["Year"] == str(C.CURRENT_YEAR), "Extra reduction (tCO₂e)"].sum()
             extra_2035 = var_df.loc[var_df["Year"] == str(C.TARGET_YEAR), "Extra reduction (tCO₂e)"].sum()
@@ -1085,13 +1057,6 @@ elif active == "Overview":
             v2.metric(f"Extra reduction by {C.TARGET_YEAR}", f"{extra_2035:,.0f} tCO₂e")
             v3.metric("Status", "On track" if on_track else "Behind plan")
 
-            st.caption(
-                "**Reading this chart** — the zero line is the committed pathway. Bar height is "
-                "how far ahead of it we are, and each colour attributes that gap to a driver. "
-                "Bars grow because the benefit is cumulative. Left of the dotted line = actual, "
-                "right = forecast."
-            )
-
             with st.expander("Show the variance table"):
                 pivot = var_df.pivot_table(index="Year", columns="Driver",
                                            values="Extra reduction (tCO₂e)", aggfunc="sum").fillna(0.0)
@@ -1099,7 +1064,6 @@ elif active == "Overview":
                 st.dataframe(pivot.round(1), use_container_width=True)
         else:
             st.info("No variance to display for the selected markets.")
-
 
     # ---------------- VIEW 5: BASELINE VS 2035 BY SCOPE ----------------
     else:
@@ -1120,17 +1084,16 @@ elif active == "Overview":
             category_orders={"Scope": SCOPE_ORDER},
             text="tCO₂e",
         )
-        fig_comp.update_traces(texttemplate="%{text:,.0f}", textposition="outside",
-                               hovertemplate="<b>%{x}</b><br>%{fullData.name}: %{y:,.0f} tCO₂e<extra></extra>")
+        fig_comp.update_traces(texttemplate="%{text:,.0f}", textposition="outside")
         fig_comp.update_layout(
-            height=CHART_HEIGHT, margin=dict(t=40, b=90, l=10, r=10), bargap=0.25, bargroupgap=0.1,
+            height=460, margin=dict(t=60, b=40, l=10, r=10), bargap=0.25, bargroupgap=0.1,
             xaxis=dict(title="Emissions scope", fixedrange=True),
             yaxis=dict(title="Annual emissions (tCO₂e / yr)", gridcolor=P["grid"],
                        tickformat=",.0f", fixedrange=True),
-            legend=dict(title="", orientation="h", y=-0.15, x=0.5, xanchor="center"),
+            legend=dict(title="", orientation="h", y=1.02, yanchor="bottom", x=0),
             plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
         )
-        st.plotly_chart(fig_comp, use_container_width=True, key="ov_baseline_2035")
+        st.plotly_chart(fig_comp, use_container_width=True, key="ov_baseline_2035_clean")
 
         tot_b = sum(scope_base.values())
         tot_e = sum(scope_end.values())
@@ -1172,7 +1135,7 @@ elif active == "Overview":
             legend=dict(orientation="h", y=-0.30, x=0.5, xanchor="center", font=dict(size=10)),
         )
         st.caption("Share of total planned reduction by lever, for the selected markets. Click a slice to drill down.")
-        pie_event = _safe_plotly(fig_p, key="ov_pie")
+        pie_event = st.plotly_chart(fig_p, use_container_width=True, key="ov_pie")
 
         opts = ["— Select —"] + c_df["Driver"].tolist()
         idx = opts.index(st.session_state.selected_initiative) if st.session_state.selected_initiative in opts else 0
@@ -1374,7 +1337,7 @@ elif active == "LCA Index":
 
 
 # ----------------------------------------------------------------------------
-# DRIVER PAGES — headline (above) → subheader → driver dropdown → content
+# DRIVER PAGES
 # ----------------------------------------------------------------------------
 elif active in ["Circular fit-out redesign", "VM & seasonal reuse",
                 "Energy & refrigerants", "Waste & packaging", "Logistics optimization"]:
